@@ -1,0 +1,2786 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>傷口護理與耗材管理系統</title>
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700;900&family=DM+Mono:wght@400;500&display=swap');
+:root{
+  --bg:#f0f4f8;--white:#fff;--text:#1a2332;--text2:#6b7c93;--text3:#aab4c0;
+  --blue:#1d6fa4;--blue2:#2980b9;--blue-light:#ebf5fb;
+  --green:#1e8449;--green-light:#eafaf1;
+  --orange:#d35400;--orange-light:#fef0e7;
+  --red:#c0392b;--red-light:#fdedec;
+  --purple:#7d3c98;--purple-light:#f4ecf7;
+  --teal:#0e7c7b;--teal-light:#e0f5f5;
+  --border:#e2e8f0;--shadow:0 2px 10px rgba(0,0,0,.08);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--bg);font-family:'Noto Sans TC',sans-serif;color:var(--text);-webkit-tap-highlight-color:transparent;font-size:14px}
+button{font-family:inherit;cursor:pointer;border:none}
+input,select,textarea{font-family:inherit;font-size:14px}
+
+/* Login */
+#login-screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(160deg,#0d2137 0%,#1a5276 50%,#1a7a56 100%);z-index:1000}
+.login-box{background:rgba(255,255,255,.97);border-radius:22px;padding:32px 28px;width:100%;max-width:380px;box-shadow:0 24px 80px rgba(0,0,0,.35)}
+.login-logo{text-align:center;font-size:44px;margin-bottom:8px}
+.login-title{text-align:center;font-size:19px;font-weight:900;color:var(--text);letter-spacing:.3px}
+.login-sub{text-align:center;font-size:12px;color:var(--text2);margin-bottom:22px;margin-top:4px}
+.login-label{display:block;font-size:11px;font-weight:700;color:var(--text2);margin-bottom:5px;margin-top:14px;letter-spacing:.5px}
+.login-input{width:100%;border:2px solid var(--border);border-radius:10px;padding:11px 14px;font-size:14px;outline:none;transition:border-color .2s;color:var(--text);background:#fafbfc}
+.login-input:focus{border-color:var(--blue2);background:var(--white)}
+.login-btn{width:100%;margin-top:20px;background:linear-gradient(135deg,var(--blue2),var(--blue));color:white;border-radius:12px;padding:14px;font-size:15px;font-weight:700;letter-spacing:.5px;box-shadow:0 4px 20px rgba(41,128,185,.4)}
+.login-err{background:var(--red-light);border:1.5px solid #f5b7b1;border-radius:8px;padding:9px 12px;font-size:12px;color:var(--red);margin-top:12px;display:none;text-align:center}
+.login-accounts{margin-top:16px;padding:12px;background:#f8fafc;border-radius:10px;border:1px solid var(--border)}
+.login-accounts-title{font-size:11px;font-weight:700;color:var(--text2);margin-bottom:8px}
+.acct-row{display:flex;align-items:center;justify-content:space-between;font-size:12px;margin-bottom:4px;color:var(--text2)}
+.acct-badge{font-size:10px;font-weight:700;padding:2px 7px;border-radius:10px}
+.acct-badge.admin{background:#fdebd0;color:#ca6f1e}
+.acct-badge.user{background:var(--blue-light);color:var(--blue)}
+
+/* App */
+#app{display:none;max-width:900px;margin:0 auto;padding-bottom:80px}
+.hdr{background:linear-gradient(135deg,#1a3a5c,var(--blue));color:white;padding:14px 18px 0;border-radius:0 0 18px 18px;box-shadow:0 4px 24px rgba(26,82,118,.3);position:sticky;top:0;z-index:50}
+.hdr-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.hdr-logo{font-size:14px;font-weight:900;letter-spacing:.3px}
+.hdr-date{font-size:10px;opacity:.7;margin-top:2px}
+.hdr-right{display:flex;align-items:center;gap:8px}
+.user-chip{background:rgba(255,255,255,.15);border-radius:20px;padding:4px 10px;font-size:11px;display:flex;align-items:center;gap:5px}
+.role-dot{width:7px;height:7px;border-radius:50%}
+.role-dot.admin{background:#f39c12}
+.role-dot.user{background:#2ecc71}
+.logout-btn{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:rgba(255,255,255,.8);border-radius:8px;padding:5px 10px;font-size:11px}
+.tab-bar{display:flex;overflow-x:auto;gap:0;scrollbar-width:none}
+.tab-bar::-webkit-scrollbar{display:none}
+.tab-btn{flex-shrink:0;padding:10px 13px;background:none;border:none;color:rgba(255,255,255,.55);font-size:12px;font-weight:600;border-bottom:3px solid transparent;transition:all .2s;white-space:nowrap}
+.tab-btn.active{color:white;border-bottom-color:#f39c12}
+
+/* Pages */
+.page{display:none;padding:14px}
+.page.active{display:block}
+.sec-title{font-size:15px;font-weight:700;color:var(--text);margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.sec-sub{font-size:12px;font-weight:700;color:var(--text2);margin:14px 0 8px;display:flex;align-items:center;gap:6px}
+.badge{font-size:11px;font-weight:700;padding:3px 10px;border-radius:12px;white-space:nowrap}
+.badge.blue{background:var(--blue-light);color:var(--blue)}
+.badge.orange{background:var(--orange-light);color:var(--orange)}
+.badge.green{background:var(--green-light);color:var(--green)}
+.badge.purple{background:var(--purple-light);color:var(--purple)}
+.badge.teal{background:var(--teal-light);color:var(--teal)}
+
+/* Cards */
+.d-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:8px}
+@media(max-width:900px){.d-grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:600px){.d-grid{grid-template-columns:repeat(2,1fr)}}
+.d-card{background:var(--white);border-radius:10px;padding:10px 11px;box-shadow:var(--shadow);border-top:3px solid var(--orange);display:flex;flex-direction:column;gap:4px}
+.d-card.done{border-top-color:var(--green);opacity:.85}
+.d-card.skin{border-top-color:var(--purple)}
+.d-card.skin.done{border-top-color:var(--green)}
+.c-header{display:flex;align-items:baseline;gap:5px;flex-wrap:wrap}
+.c-room{font-size:10px;color:var(--blue);font-weight:700;background:var(--blue-light);border-radius:4px;padding:1px 5px;white-space:nowrap}
+.c-name{font-size:12px;font-weight:700}
+.c-loc{font-size:13px;font-weight:800;color:var(--text);margin-top:3px;line-height:1.3}
+.c-sub{font-size:10px;color:var(--text2);margin-top:1px}
+.c-detail{font-size:10px;color:var(--green);margin-top:2px;font-family:'DM Mono',monospace}
+.done-tag{color:var(--green);font-size:11px;font-weight:700}
+
+/* Wound card grid */
+.w-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:4px}
+@media(max-width:900px){.w-grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:600px){.w-grid{grid-template-columns:repeat(2,1fr)}}
+.w-card{background:var(--white);border-radius:10px;padding:10px 11px;box-shadow:var(--shadow);border-top:3px solid #e74c3c;display:flex;flex-direction:column;gap:5px;position:relative}
+.w-card.healed{border-top-color:var(--green)}
+.w-card.skin-card{border-top-color:var(--purple)}
+.w-card.skin-card.healed{border-top-color:var(--green)}
+.w-info{flex:1;min-width:0}
+.w-meta{font-size:9px;color:var(--text3);margin-top:2px}
+.w-last{font-size:9px;color:var(--text2);margin-top:1px}
+.w-actions{display:flex;flex-wrap:wrap;gap:3px;margin-top:4px}
+
+.log-card{background:var(--white);border-radius:10px;padding:11px 14px;margin-bottom:7px;box-shadow:0 1px 6px rgba(0,0,0,.06);display:flex;align-items:center;justify-content:space-between;gap:8px}
+.log-cost{font-family:'DM Mono',monospace;font-weight:700;color:var(--blue);white-space:nowrap;font-size:13px}
+
+/* Stats */
+.stat-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.stat-box{background:var(--white);border-radius:12px;padding:14px 10px;text-align:center;box-shadow:var(--shadow)}
+.stat-n{font-size:20px;font-weight:700;font-family:'DM Mono',monospace}
+.stat-l{font-size:10px;color:var(--text2);margin-top:3px}
+
+/* Table */
+.tbl-wrap{overflow-x:auto;border-radius:10px;box-shadow:var(--shadow);margin-bottom:12px}
+table{width:100%;border-collapse:collapse;background:var(--white);font-size:12px}
+th{background:#f4f7fa;padding:9px 11px;text-align:left;font-weight:700;color:var(--text2);border-bottom:2px solid var(--border);white-space:nowrap}
+td{padding:8px 11px;border-bottom:1px solid #f0f0f0;color:var(--text)}
+tfoot td{background:#f4f7fa;font-weight:700;border-top:2px solid var(--border)}
+tbody tr:hover td{background:#f7faff}
+
+/* Buttons */
+.btn-p{background:linear-gradient(135deg,var(--blue2),var(--blue));color:white;border-radius:8px;padding:9px 16px;font-size:13px;font-weight:700;box-shadow:0 2px 8px rgba(41,128,185,.28)}
+.btn-o{background:linear-gradient(135deg,#e67e22,var(--orange));color:white;border-radius:9px;padding:10px 16px;font-size:13px;font-weight:700;white-space:nowrap}
+.btn-g{background:linear-gradient(135deg,#27ae60,var(--green));color:white;border-radius:7px;padding:7px 12px;font-size:12px;font-weight:700}
+.btn-purple{background:linear-gradient(135deg,#9b59b6,var(--purple));color:white;border-radius:9px;padding:10px 16px;font-size:13px;font-weight:700;white-space:nowrap}
+.btn-sm{border:none;border-radius:6px;padding:5px 10px;font-size:11px;font-weight:600;white-space:nowrap}
+.btn-sm.gray{background:#ecf0f1;color:#555}
+.btn-sm.blue{background:var(--blue2);color:white}
+.btn-sm.grn{background:#27ae60;color:white}
+.btn-sm.red{background:var(--red);color:white}
+.btn-sm.purple{background:var(--purple);color:white}
+.btn-ghost{background:#ecf0f1;color:#555;border-radius:8px;padding:9px 16px;font-size:13px;font-weight:600}
+.btn-danger{background:linear-gradient(135deg,#e74c3c,var(--red));color:white;border-radius:8px;padding:9px 16px;font-size:13px;font-weight:700}
+
+/* Forms */
+.fi{width:100%;border:1.5px solid var(--border);border-radius:8px;padding:9px 12px;font-size:13px;outline:none;transition:border-color .2s;color:var(--text);background:#fafbfc}
+.fi:focus{border-color:var(--blue2);background:var(--white)}
+textarea.fi{resize:vertical}
+.fl-label{display:block;font-size:11px;font-weight:700;color:var(--text2);margin-bottom:4px;margin-top:12px;letter-spacing:.3px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cost-preview{background:#fef9e7;border:1.5px solid #f9e4b7;border-radius:8px;padding:9px 12px;font-size:12px;color:#7d6608;margin-top:10px}
+
+/* Checkbox group */
+.check-group{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.check-chip{display:inline-flex;align-items:center;background:#f4f7fa;border:1.5px solid var(--border);border-radius:20px;padding:6px 12px;font-size:12px;cursor:pointer;transition:all .15s;user-select:none;-webkit-user-select:none}
+.check-chip.selected{background:var(--blue-light);border-color:var(--blue2);color:var(--blue);font-weight:700}
+.check-chip.purple-mode.selected{background:var(--purple-light);border-color:var(--purple);color:var(--purple);font-weight:700}
+
+/* Modal */
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;z-index:200;padding:14px}
+.ov-box{background:var(--white);border-radius:18px;padding:22px;width:100%;max-width:500px;max-height:92vh;overflow-y:auto;box-shadow:0 16px 60px rgba(0,0,0,.25)}
+.ov-box.wide{max-width:660px}
+.ov-title{font-size:16px;font-weight:700;margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.info-chip{background:var(--blue-light);color:var(--blue);border-radius:8px;padding:7px 12px;font-size:12px;font-weight:600;margin-bottom:12px}
+.info-chip.purple{background:var(--purple-light);color:var(--purple)}
+.m-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
+.rec-hdr{display:flex;flex-wrap:wrap;gap:8px 18px;background:#f8f9fa;border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:12px;color:var(--text2)}
+.rec-hdr strong{color:var(--text)}
+
+/* Supply items */
+.supply-item{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #f3f3f3;font-size:13px}
+.supply-item:last-child{border:none}
+.si-name{flex:1;font-size:12px}
+.si-price{font-size:10px;color:var(--text3);font-family:'DM Mono',monospace}
+.si-qty{width:62px;border:1.5px solid var(--border);border-radius:6px;padding:5px 7px;font-size:13px;text-align:center;outline:none}
+.si-qty:focus{border-color:var(--blue2)}
+.search-box{width:100%;border:1.5px solid var(--border);border-radius:8px;padding:9px 12px;font-size:13px;outline:none;margin-bottom:10px;background:#fafbfc}
+.search-box:focus{border-color:var(--blue2)}
+
+.empty{text-align:center;color:var(--text3);padding:22px;font-size:13px}
+.empty.ok{color:var(--green);font-weight:700}
+.divider{height:1px;background:var(--border);margin:12px 0}
+.admin-only-notice{background:#fef9e7;border:1px solid #f9e4b7;border-radius:8px;padding:8px 12px;font-size:11px;color:#7d6608;margin-bottom:10px}
+
+/* Two-btn add row */
+.add-btn-row{display:flex;gap:8px;flex-wrap:wrap}
+.add-btn-row button{flex:1;min-width:130px}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="login-logo">🏥</div>
+    <div class="login-title">仁義護理之家</div>
+    <div class="login-sub">傷口護理與耗材管理系統 · 請先登入</div>
+    <label class="login-label">帳號</label>
+    <input class="login-input" id="login-user" placeholder="輸入帳號" autocomplete="username">
+    <label class="login-label">密碼</label>
+    <input class="login-input" type="password" id="login-pass" placeholder="輸入密碼" onkeydown="if(event.key==='Enter')doLogin()">
+    <button class="login-btn" onclick="doLogin()">登　入</button>
+    <div class="login-err" id="login-err">帳號或密碼錯誤，請再試一次</div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <div class="hdr">
+    <div class="hdr-top">
+      <div>
+        <div class="hdr-logo">🏥 仁義護理之家｜傷口護理與耗材管理系統</div>
+        <div class="hdr-date" id="hdr-date"></div>
+      </div>
+      <div class="hdr-right">
+        <div class="user-chip">
+          <span class="role-dot" id="role-dot"></span>
+          <span id="user-label" style="font-size:11px"></span>
+        </div>
+        <button class="logout-btn" onclick="openChangePassword()" style="background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2)">🔑 改密碼</button>
+        <div class="user-chip" id="sync-chip" style="cursor:pointer" onclick="manualSync()" title="點擊手動同步">
+          <span id="sync-dot" style="width:7px;height:7px;border-radius:50%;background:#bbb;flex-shrink:0"></span>
+          <span id="sync-label" style="font-size:10px">載入中</span>
+        </div>
+        <button class="logout-btn" onclick="doLogout()">登出</button>
+      </div>
+    </div>
+    <div class="tab-bar">
+      <button class="tab-btn active" onclick="switchTab('daily')">📋 今日工作</button>
+      <button class="tab-btn" onclick="switchTab('wounds')">🩹 傷口管理</button>
+      <button class="tab-btn" onclick="switchTab('supply')">🛒 耗材登錄</button>
+      <button class="tab-btn" onclick="switchTab('reclist')">📄 傷口紀錄單</button>
+      <button class="tab-btn" onclick="switchTab('report')">📊 統計報表</button>
+      <button class="tab-btn admin-tab" onclick="switchTab('settings')">⚙️ 設定</button>
+    </div>
+  </div>
+
+  <!-- 今日工作 -->
+  <div class="page active" id="tab-daily">
+    <div class="sec-title">今日工作清單 <span class="badge orange" id="pending-badge">載入中…</span></div>
+    <div class="sec-sub">🩹 傷口換藥 — 待處理</div>
+    <div id="pending-wounds"></div>
+    <div class="sec-sub">🩹 傷口換藥 — 已完成</div>
+    <div id="done-wounds"></div>
+    <div class="sec-sub">🔴 皮膚異常 — 待處理</div>
+    <div id="pending-skin"></div>
+    <div class="sec-sub">🔴 皮膚異常 — 已完成</div>
+    <div id="done-skin"></div>
+  </div>
+
+  <!-- 傷口管理 -->
+  <div class="page" id="tab-wounds">
+    <div class="sec-title">
+      傷口 / 皮膚異常管理
+      <div class="add-btn-row">
+        <button class="btn-o" onclick="openAddWound()">＋ 新增傷口</button>
+        <button class="btn-purple" onclick="openAddSkin()">＋ 新增皮膚異常</button>
+      </div>
+    </div>
+    <div class="sec-sub">🔴 進行中傷口</div>
+    <div id="active-wounds"></div>
+    <div class="sec-sub">🔴 進行中皮膚異常</div>
+    <div id="active-skin"></div>
+    <div class="sec-sub">✅ 已癒合（傷口）</div>
+    <div id="healed-wounds"></div>
+    <div class="sec-sub">✅ 已癒合（皮膚異常）</div>
+    <div id="healed-skin"></div>
+  </div>
+
+  <!-- 耗材登錄 -->
+  <div class="page" id="tab-supply">
+    <div class="sec-title">耗材登錄</div>
+    <label class="fl-label" style="margin-top:0">住民姓名</label>
+    <input class="fi" id="sup-name" list="res-dl" placeholder="選擇或輸入姓名" autocomplete="off">
+    <datalist id="res-dl"></datalist>
+    <label class="fl-label">登錄日期</label>
+    <input class="fi" type="date" id="sup-date" style="margin-bottom:12px">
+    <input class="search-box" id="sup-search" placeholder="🔍 搜尋耗材名稱…" oninput="filterSupply()">
+    <div id="supply-list"></div>
+    <div style="background:#fef9e7;border-radius:10px;padding:12px 14px;margin:10px 0;font-size:13px;color:#7d6608">
+      本次小計：<strong id="sup-total">NT$0</strong>
+      <div id="sup-preview" style="font-size:11px;color:#a0892a;margin-top:4px"></div>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="btn-ghost" style="flex:1" onclick="clearSupply()">清除</button>
+      <button class="btn-p" style="flex:2" onclick="submitSupply()">✓ 確認登錄</button>
+    </div>
+    <div class="sec-sub" style="margin-top:16px">📋 今日耗材紀錄</div>
+    <div id="today-log"></div>
+  </div>
+
+  <!-- 紀錄單 -->
+  <div class="page" id="tab-reclist">
+    <div class="sec-title">傷口護理紀錄單</div>
+    <div style="background:var(--white);border-radius:12px;padding:14px;box-shadow:var(--shadow);margin-bottom:14px">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
+        <div><label class="fl-label" style="margin-top:0">起始日期</label><input class="fi" type="date" id="rl-from"></div>
+        <div><label class="fl-label" style="margin-top:0">結束日期</label><input class="fi" type="date" id="rl-to"></div>
+      </div>
+      <label class="fl-label" style="margin-top:0">選擇住民（空白查全部）</label>
+      <div style="display:flex;gap:6px;margin-bottom:10px">
+        <input class="fi" id="rl-search" placeholder="🔍 輸入床號或姓名篩選…" oninput="filterRlSelect(this.value)" autocomplete="off" style="flex:1">
+        <button class="btn-ghost" onclick="document.getElementById('rl-search').value='';filterRlSelect('')" style="padding:9px 12px;font-size:12px">清除</button>
+      </div>
+      <select class="fi" id="rl-select" size="5" style="height:auto;max-height:180px;overflow-y:auto;padding:4px">
+        <option value="">── 全部住民 ──</option>
+      </select>
+      <button class="btn-p" style="width:100%;margin-top:10px" onclick="renderRecList()">🔍 查詢</button>
+    </div>
+    <div id="rl-residents"></div>
+  </div>
+
+  <!-- 統計報表 -->
+  <div class="page" id="tab-report">
+    <div class="sec-title">統計報表</div>
+    <div style="background:var(--white);border-radius:12px;padding:14px;box-shadow:var(--shadow);margin-bottom:14px">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
+        <div><label class="fl-label" style="margin-top:0">起始日期</label><input class="fi" type="date" id="rep-from"></div>
+        <div><label class="fl-label" style="margin-top:0">結束日期</label><input class="fi" type="date" id="rep-to"></div>
+      </div>
+      <label class="fl-label" style="margin-top:0">選擇住民（空白查全部）</label>
+      <div style="display:flex;gap:6px;margin-bottom:8px">
+        <input class="fi" id="rep-search" placeholder="🔍 輸入床號或姓名篩選…" oninput="filterRepSelect(this.value)" autocomplete="off" style="flex:1">
+        <button class="btn-ghost" onclick="document.getElementById('rep-search').value='';filterRepSelect('')" style="padding:9px 12px;font-size:12px">清除</button>
+      </div>
+      <select class="fi" id="rep-select" size="5" style="height:auto;max-height:180px;overflow-y:auto;padding:4px;margin-bottom:10px">
+        <option value="">── 全部住民 ──</option>
+      </select>
+      <div style="display:flex;gap:8px">
+        <button class="btn-p" style="flex:2" onclick="renderReport()">🔍 查詢</button>
+        <button class="btn-p" style="flex:1;background:linear-gradient(135deg,#27ae60,#1e8449)" onclick="downloadReportExcel()">⬇ Excel</button>
+        <button class="btn-p" style="flex:1;background:linear-gradient(135deg,#e67e22,#ca6f1e)" onclick="downloadReportPDF()">⬇ PDF</button>
+      </div>
+    </div>
+    <div class="stat-row">
+      <div class="stat-box"><div class="stat-n" id="rep-w">0</div><div class="stat-l">換藥次數</div></div>
+      <div class="stat-box"><div class="stat-n" id="rep-s">0</div><div class="stat-l">耗材筆數</div></div>
+      <div class="stat-box"><div class="stat-n" id="rep-t" style="font-size:14px">NT$0</div><div class="stat-l">總費用</div></div>
+    </div>
+    <div class="sec-sub">各住民費用明細</div>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>住民</th><th>換藥次</th><th>換藥費</th><th>耗材費</th><th>合計</th></tr></thead>
+      <tbody id="rep-res"></tbody>
+      <tfoot><tr><td>合計</td><td id="tf-w">0</td><td id="tf-wc">NT$0</td><td id="tf-sc">NT$0</td><td id="tf-t">NT$0</td></tr></tfoot>
+    </table></div>
+    <div class="sec-sub">耗材用量排行</div>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>耗材名稱</th><th>單位</th><th>數量</th><th>單價</th><th>費用</th></tr></thead>
+      <tbody id="rep-sup"></tbody>
+    </table></div>
+    <div class="sec-sub">換藥明細</div>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>日期</th><th>住民</th><th>類型</th><th>部位</th><th>狀況</th><th>執行者</th><th>費用</th></tr></thead>
+      <tbody id="rep-detail"></tbody>
+    </table></div>
+    <div class="sec-sub">耗材登錄明細</div>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>日期</th><th>床號</th><th>住民</th><th>耗材內容</th><th>執行者</th><th>費用</th></tr></thead>
+      <tbody id="rep-supply-detail"></tbody>
+    </table></div>
+  </div>
+
+  <!-- 設定 -->
+  <div class="page" id="tab-settings">
+    <div class="admin-only-notice">🔐 此頁面僅管理員可使用</div>
+    <div class="sec-title">系統設定</div>
+    <!-- 帳號 -->
+    <div style="background:var(--white);border-radius:12px;padding:16px;box-shadow:var(--shadow);margin-bottom:12px">
+      <div style="font-size:13px;font-weight:700;margin-bottom:10px">🔐 帳號管理</div>
+      <div id="acct-ui"></div>
+      <div class="divider"></div>
+      <div style="font-size:12px;font-weight:600;color:var(--text2);margin-bottom:8px">新增帳號</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">
+        <input class="fi" id="new-au" placeholder="帳號（登入用）">
+        <input class="fi" id="new-ap" placeholder="密碼">
+      </div>
+      <input class="fi" id="new-aname" placeholder="姓名（顯示用，如：王小明）" style="margin-bottom:8px">
+      <div style="display:flex;gap:8px">
+        <select class="fi" id="new-ar" style="flex:1">
+          <option value="user">護理人員</option>
+          <option value="clerk">行政人員</option>
+          <option value="admin">管理員</option>
+        </select>
+        <button class="btn-p" onclick="addAccount()" style="padding:9px 14px;font-size:12px">新增</button>
+      </div>
+    </div>
+    <!-- 住民 -->
+    <div style="background:var(--white);border-radius:12px;padding:16px;box-shadow:var(--shadow);margin-bottom:12px">
+      <div style="font-size:13px;font-weight:700;margin-bottom:10px">👥 住民名單</div>
+      <div id="res-ui" style="max-height:240px;overflow-y:auto"></div>
+      <div class="divider"></div>
+      <div style="display:flex;gap:6px">
+        <input class="fi" id="new-room" placeholder="床號" style="width:75px">
+        <input class="fi" id="new-rname" placeholder="姓名" style="flex:1">
+        <button class="btn-p" onclick="addResident()" style="padding:9px 12px;font-size:12px">新增</button>
+      </div>
+    </div>
+    <!-- 價格表 -->
+    <div style="background:var(--white);border-radius:12px;padding:16px;box-shadow:var(--shadow);margin-bottom:12px">
+      <div style="font-size:13px;font-weight:700;margin-bottom:10px">💰 耗材價格表</div>
+      <div id="price-ui" style="max-height:300px;overflow-y:auto"></div>
+      <div class="divider"></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <input class="fi" id="new-item" placeholder="耗材名稱" style="flex:2;min-width:100px">
+        <input class="fi" id="new-unit" placeholder="單位" style="width:55px">
+        <input class="fi" id="new-price" placeholder="單價" type="number" style="width:65px">
+        <button class="btn-p" onclick="addPriceItem()" style="padding:9px 12px;font-size:12px">新增</button>
+      </div>
+    </div>
+    <!-- 清除 -->
+    <div style="background:var(--white);border-radius:12px;padding:16px;box-shadow:var(--shadow);margin-bottom:12px">
+      <div style="font-size:13px;font-weight:700;color:var(--red);margin-bottom:10px">⚠️ 資料管理</div>
+      <div style="font-size:12px;color:var(--text2);margin-bottom:12px">清除後無法復原，請謹慎操作。</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn-danger" onclick="clearSupplyLogs()" style="font-size:12px;padding:8px 12px">清除耗材紀錄</button>
+        <button class="btn-danger" onclick="clearAll()" style="font-size:12px;padding:8px 12px">清除所有記錄</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODALS ══ -->
+
+<!-- 新增傷口 -->
+<div class="ov" id="modal-add-wound" style="display:none">
+  <div class="ov-box">
+    <div class="ov-title">🩹 新增傷口</div>
+    <label class="fl-label" style="margin-top:0">住民姓名</label>
+    <input class="fi" id="aw-name" list="aw-dl" placeholder="選擇或輸入姓名" autocomplete="off">
+    <datalist id="aw-dl"></datalist>
+    <label class="fl-label">傷口位置</label>
+    <input class="fi" id="aw-loc" placeholder="如：左腳踝、骶尾部…">
+    <label class="fl-label">傷口範圍</label>
+    <input class="fi" id="aw-range" placeholder="如：2x3 cm、約手掌大…">
+    <label class="fl-label">傷口狀況</label>
+    <div class="check-group" id="aw-cond-group">
+      <span class="check-chip" data-val="水泡" onclick="chipClick(this)">水泡</span>
+      <span class="check-chip" data-val="壓傷" onclick="chipClick(this)">壓傷</span>
+      <span class="check-chip" data-val="擦傷" onclick="chipClick(this)">擦傷</span>
+      <span class="check-chip" data-val="膿包" onclick="chipClick(this)">膿包</span>
+    </div>
+    <input class="fi" id="aw-cond-other" placeholder="其他狀況（自行填寫）" style="margin-top:6px">
+    <label class="fl-label">換藥方式</label>
+    <div class="check-group" id="aw-method-group">
+      <span class="check-chip" data-val="醫囑" onclick="chipClick(this)">醫囑</span>
+      <span class="check-chip" data-val="公藥" onclick="chipClick(this)">公藥</span>
+      <span class="check-chip" data-val="開放式護理" onclick="chipClick(this)">開放式護理</span>
+      <span class="check-chip" data-val="家屬自備" onclick="chipClick(this)">家屬自備</span>
+    </div>
+    <input class="fi" id="aw-method-other" placeholder="其他換藥方式（自行填寫）" style="margin-top:6px">
+    <label class="fl-label">使用藥物</label>
+    <div class="check-group" id="aw-drug-group">
+      <span class="check-chip" data-val="NEOMYCIN" onclick="chipClick(this)">NEOMYCIN</span>
+      <span class="check-chip" data-val="SILVERZINE" onclick="chipClick(this)">SILVERZINE</span>
+      <span class="check-chip" data-val="碘不痛" onclick="chipClick(this)">碘不痛</span>
+    </div>
+    <input class="fi" id="aw-drug-other" placeholder="其他藥物（自行填寫）" style="margin-top:6px">
+    <label class="fl-label">建立日期</label>
+    <input class="fi" type="date" id="aw-date">
+    <label class="fl-label">換藥頻率</label>
+    <select class="fi" id="aw-freq">
+      <option value="1">每天一次</option>
+      <option value="2">每天兩次</option>
+      <option value="3">每天三次</option>
+      <option value="0">依需要</option>
+    </select>
+    <div class="m-actions">
+      <button class="btn-ghost" onclick="closeModal('modal-add-wound')">取消</button>
+      <button class="btn-o" onclick="submitAddWound()">確認新增</button>
+    </div>
+  </div>
+</div>
+
+<!-- 新增皮膚異常 -->
+<div class="ov" id="modal-add-skin" style="display:none">
+  <div class="ov-box">
+    <div class="ov-title">🔴 新增皮膚異常</div>
+    <label class="fl-label" style="margin-top:0">住民姓名</label>
+    <input class="fi" id="sk-name" list="sk-dl" placeholder="選擇或輸入姓名" autocomplete="off">
+    <datalist id="sk-dl"></datalist>
+    <label class="fl-label">皮膚異常類型</label>
+    <div class="check-group" id="sk-type-group">
+      <span class="check-chip purple-mode" data-val="紅疹" onclick="chipClick(this)">紅疹</span>
+      <span class="check-chip purple-mode" data-val="體癬" onclick="chipClick(this)">體癬</span>
+      <span class="check-chip purple-mode" data-val="濕疹" onclick="chipClick(this)">濕疹</span>
+      <span class="check-chip purple-mode" data-val="浸潤" onclick="chipClick(this)">浸潤</span>
+      <span class="check-chip purple-mode" data-val="瘀青" onclick="chipClick(this)">瘀青</span>
+    </div>
+    <input class="fi" id="sk-type-other" placeholder="其他類型（自行填寫）" style="margin-top:6px">
+    <label class="fl-label">部位</label>
+    <input class="fi" id="sk-loc" placeholder="如：左手臂、背部…">
+    <label class="fl-label">換藥方式</label>
+    <div class="check-group" id="sk-method-group">
+      <span class="check-chip purple-mode" data-val="醫囑" onclick="chipClick(this)">醫囑</span>
+      <span class="check-chip purple-mode" data-val="公藥" onclick="chipClick(this)">公藥</span>
+      <span class="check-chip purple-mode" data-val="開放式護理" onclick="chipClick(this)">開放式護理</span>
+      <span class="check-chip purple-mode" data-val="家屬自備" onclick="chipClick(this)">家屬自備</span>
+    </div>
+    <input class="fi" id="sk-method-other" placeholder="其他換藥方式（自行填寫）" style="margin-top:6px">
+    <label class="fl-label">使用藥物</label>
+    <div class="check-group" id="sk-drug-group">
+      <span class="check-chip purple-mode" data-val="美康(MYCOMB)" onclick="chipClick(this)">美康(MYCOMB)</span>
+      <span class="check-chip purple-mode" data-val="四益" onclick="chipClick(this)">四益</span>
+      <span class="check-chip purple-mode" data-val="礙沙凝膠" onclick="chipClick(this)">礙沙凝膠</span>
+      <span class="check-chip purple-mode" data-val="優力素(ULEX)" onclick="chipClick(this)">優力素(ULEX)</span>
+      <span class="check-chip purple-mode" data-val="BB LOTION" onclick="chipClick(this)">BB LOTION</span>
+      <span class="check-chip purple-mode" data-val="ECONALONE" onclick="chipClick(this)">ECONALONE</span>
+      <span class="check-chip purple-mode" data-val="安可黴" onclick="chipClick(this)">安可黴</span>
+      <span class="check-chip purple-mode" data-val="得膚寶(Daviobet)" onclick="chipClick(this)">得膚寶(Daviobet)</span>
+      <span class="check-chip purple-mode" data-val="臨得隆(Rinderon-V)" onclick="chipClick(this)">臨得隆(Rinderon-V)</span>
+    </div>
+    <input class="fi" id="sk-drug-other" placeholder="其他藥物（自行填寫）" style="margin-top:6px">
+    <label class="fl-label">建立日期</label>
+    <input class="fi" type="date" id="sk-date">
+    <label class="fl-label">換藥頻率</label>
+    <select class="fi" id="sk-freq">
+      <option value="1">每天一次</option>
+      <option value="2">每天兩次</option>
+      <option value="3">每天三次</option>
+      <option value="0">依需要</option>
+    </select>
+    <div class="m-actions">
+      <button class="btn-ghost" onclick="closeModal('modal-add-skin')">取消</button>
+      <button class="btn-purple" onclick="submitAddSkin()">確認新增</button>
+    </div>
+  </div>
+</div>
+
+<!-- 傷口換藥 Modal -->
+<div class="ov" id="modal-dress" style="display:none">
+  <div class="ov-box">
+    <div class="ov-title">🩹 換藥記錄</div>
+    <div class="info-chip" id="dress-chip"></div>
+    <div id="dress-last-hint" style="display:none;background:var(--green-light);border:1.5px solid #a9dfbf;border-radius:8px;padding:8px 12px;font-size:12px;color:var(--green);margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:8px">
+      <span id="dress-last-text"></span>
+      <button onclick="copyLastDress()" style="background:var(--green);color:white;border:none;border-radius:6px;padding:5px 12px;font-size:12px;font-weight:700;white-space:nowrap;flex-shrink:0">沿用上次</button>
+    </div>
+
+    <label class="fl-label">換藥日期</label>
+    <input class="fi" type="date" id="d-date">
+
+    <label class="fl-label">傷口大小</label>
+    <div style="display:flex;gap:6px">
+      <select class="fi" id="d-size" style="flex:1" onchange="syncSizeOther(this)">
+        <option>0.5x0.5 cm</option><option>1x1 cm</option><option>2x2 cm</option>
+        <option selected>3x3 cm</option><option>4x4 cm</option><option>5x5 cm</option>
+        <option>5x10 cm</option><option>10x10 cm</option><option value="__other__">自行填入…</option>
+      </select>
+      <input class="fi" id="d-size-other" placeholder="自行填入大小" style="flex:1;display:none">
+    </div>
+
+    <label class="fl-label">分泌物</label>
+    <div class="form-grid">
+      <div>
+        <label style="font-size:10px;color:var(--text3);display:block;margin-bottom:3px">量</label>
+        <select class="fi" id="d-ex-amount" onchange="syncOther('d-ex-amount','d-ex-amount-other')">
+          <option selected>無</option><option>少量</option><option>中量</option><option>大量</option>
+          <option value="__other__">自填…</option>
+        </select>
+        <input class="fi" id="d-ex-amount-other" placeholder="自填量" style="margin-top:4px;display:none">
+      </div>
+      <div>
+        <label style="font-size:10px;color:var(--text3);display:block;margin-bottom:3px">顏色</label>
+        <select class="fi" id="d-ex-color" onchange="syncOther('d-ex-color','d-ex-color-other')">
+          <option selected>—</option><option>清澈</option><option>淡黃</option><option>黃色</option>
+          <option>黃綠</option><option>血性</option><option value="__other__">自填…</option>
+        </select>
+        <input class="fi" id="d-ex-color-other" placeholder="自填顏色" style="margin-top:4px;display:none">
+      </div>
+      <div>
+        <label style="font-size:10px;color:var(--text3);display:block;margin-bottom:3px">性質</label>
+        <select class="fi" id="d-ex-nature" onchange="syncOther('d-ex-nature','d-ex-nature-other')">
+          <option selected>—</option><option>清稀</option><option>黏稠</option><option>膿性</option>
+          <option>有異味</option><option value="__other__">自填…</option>
+        </select>
+        <input class="fi" id="d-ex-nature-other" placeholder="自填性質" style="margin-top:4px;display:none">
+      </div>
+    </div>
+
+    <label class="fl-label">傷口外觀</label>
+    <div style="display:flex;gap:6px">
+      <select class="fi" id="d-appearance" style="flex:1" onchange="syncAppearOther(this)">
+        <option selected>無</option>
+        <option>紅色（肉芽）</option><option>粉紅（上皮化）</option>
+        <option>黃色（腐肉）</option><option>黑色（壞死）</option><option>混合</option>
+        <option value="__other__">自行填入…</option>
+      </select>
+      <input class="fi" id="d-appearance-other" placeholder="自行填入外觀" style="flex:1;display:none">
+    </div>
+
+    <label class="fl-label">傷口深度</label>
+    <select class="fi" id="d-depth">
+      <option selected>無</option>
+      <option>1度（表皮）</option><option>2度（真皮）</option><option>3度（皮下）</option>
+      <option>4度（肌肉筋膜）</option><option>5度（骨骼）</option>
+    </select>
+
+    <label class="fl-label">使用耗材</label>
+    <div id="dress-supply" style="border:1.5px solid var(--border);border-radius:8px;padding:8px 10px;max-height:200px;overflow-y:auto;background:#fafbfc"></div>
+    <div class="cost-preview" id="dress-cost">耗材費用：NT$0</div>
+    <label class="fl-label">備註</label>
+    <textarea class="fi" id="d-note" rows="2" placeholder="其他觀察…"></textarea>
+    <div class="m-actions">
+      <button class="btn-ghost" onclick="closeModal('modal-dress')">取消</button>
+      <button class="btn-g" onclick="submitDress()">✓ 完成換藥</button>
+    </div>
+  </div>
+</div>
+
+<!-- 皮膚異常護理 Modal -->
+<div class="ov" id="modal-skin-dress" style="display:none">
+  <div class="ov-box">
+    <div class="ov-title">🔴 皮膚護理記錄</div>
+    <div class="info-chip purple" id="skin-dress-chip"></div>
+    <div id="skin-last-hint" style="display:none;background:var(--green-light);border:1.5px solid #a9dfbf;border-radius:8px;padding:8px 12px;font-size:12px;color:var(--green);margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:8px">
+      <span id="skin-last-text"></span>
+      <button onclick="copyLastSkin()" style="background:var(--green);color:white;border:none;border-radius:6px;padding:5px 12px;font-size:12px;font-weight:700;white-space:nowrap;flex-shrink:0">沿用上次</button>
+    </div>
+    <label class="fl-label">皮膚狀況</label>
+    <select class="fi" id="sd-condition">
+      <option>改善中</option><option>穩定</option><option>惡化</option><option>新發</option>
+    </select>
+    <label class="fl-label">範圍變化</label>
+    <input class="fi" id="sd-range" placeholder="如：縮小、擴大、維持不變…">
+    <label class="fl-label">使用耗材</label>
+    <div id="skin-supply" style="border:1.5px solid var(--border);border-radius:8px;padding:8px 10px;max-height:180px;overflow-y:auto;background:#fafbfc"></div>
+    <div class="cost-preview" id="skin-cost">耗材費用：NT$0</div>
+    <label class="fl-label">備註</label>
+    <textarea class="fi" id="sd-note" rows="2" placeholder="其他觀察…"></textarea>
+    <div class="m-actions">
+      <button class="btn-ghost" onclick="closeModal('modal-skin-dress')">取消</button>
+      <button class="btn-g" onclick="submitSkinDress()">✓ 完成護理</button>
+    </div>
+  </div>
+</div>
+
+<!-- 編輯帳號 Modal -->
+<div class="ov" id="modal-edit-acct" style="display:none" onclick="if(event.target===this)closeModal('modal-edit-acct')">
+  <div class="ov-box" onclick="event.stopPropagation()" style="max-width:360px">
+    <div class="ov-title">✏️ 編輯帳號</div>
+    <input type="hidden" id="edit-au">
+    <label class="fl-label" style="margin-top:0">姓名</label>
+    <input class="fi" id="edit-aname" placeholder="顯示姓名">
+    <label class="fl-label">新密碼（留空不修改）</label>
+    <input class="fi" type="password" id="edit-ap" placeholder="留空表示不修改密碼">
+    <label class="fl-label">角色</label>
+    <select class="fi" id="edit-ar">
+      <option value="user">護理人員</option>
+      <option value="clerk">行政人員</option>
+      <option value="admin">管理員</option>
+    </select>
+    <div class="m-actions">
+      <button class="btn-ghost" onclick="closeModal('modal-edit-acct')">取消</button>
+      <button class="btn-p" onclick="submitEditAccount()">儲存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 修改密碼 Modal -->
+<div class="ov" id="modal-change-pw" style="display:none" onclick="if(event.target===this)closeModal('modal-change-pw')">
+  <div class="ov-box" onclick="event.stopPropagation()" style="max-width:360px">
+    <div class="ov-title">🔑 修改密碼</div>
+    <div style="font-size:12px;color:var(--text2);margin-bottom:12px">帳號：<strong id="cp-username"></strong></div>
+    <label class="fl-label" style="margin-top:0">舊密碼</label>
+    <input class="fi" type="password" id="cp-old" placeholder="輸入舊密碼">
+    <label class="fl-label">新密碼</label>
+    <input class="fi" type="password" id="cp-new" placeholder="輸入新密碼">
+    <label class="fl-label">確認新密碼</label>
+    <input class="fi" type="password" id="cp-new2" placeholder="再輸入一次新密碼">
+    <div id="cp-err" style="display:none;background:var(--red-light);border:1px solid #f5b7b1;border-radius:7px;padding:8px 12px;font-size:12px;color:var(--red);margin-top:10px"></div>
+    <div class="m-actions">
+      <button class="btn-ghost" onclick="closeModal('modal-change-pw')">取消</button>
+      <button class="btn-p" onclick="submitChangePassword()">確認修改</button>
+    </div>
+  </div>
+</div>
+
+<!-- 編輯傷口 Modal -->
+<div class="ov" id="modal-edit-wound" style="display:none" onclick="if(event.target===this)closeModal('modal-edit-wound')">
+  <div class="ov-box" onclick="event.stopPropagation()">
+    <div class="ov-title">✏️ 編輯傷口</div>
+    <label class="fl-label" style="margin-top:0">住民姓名</label>
+    <input class="fi" id="ew-name" list="ew-dl" placeholder="選擇或輸入姓名" autocomplete="off">
+    <datalist id="ew-dl"></datalist>
+    <label class="fl-label">傷口位置</label>
+    <input class="fi" id="ew-loc" placeholder="如：左腳踝、骶尾部…">
+    <label class="fl-label">傷口範圍</label>
+    <input class="fi" id="ew-range" placeholder="如：2x3 cm、約手掌大…">
+    <label class="fl-label">傷口狀況</label>
+    <div class="check-group" id="ew-cond-group">
+      <span class="check-chip" data-val="水泡" onclick="chipClick(this)">水泡</span>
+      <span class="check-chip" data-val="壓傷" onclick="chipClick(this)">壓傷</span>
+      <span class="check-chip" data-val="擦傷" onclick="chipClick(this)">擦傷</span>
+      <span class="check-chip" data-val="膿包" onclick="chipClick(this)">膿包</span>
+    </div>
+    <input class="fi" id="ew-cond-other" placeholder="其他狀況（自行填寫）" style="margin-top:6px">
+    <label class="fl-label">換藥方式</label>
+    <div class="check-group" id="ew-method-group">
+      <span class="check-chip" data-val="醫囑" onclick="chipClick(this)">醫囑</span>
+      <span class="check-chip" data-val="公藥" onclick="chipClick(this)">公藥</span>
+      <span class="check-chip" data-val="開放式護理" onclick="chipClick(this)">開放式護理</span>
+      <span class="check-chip" data-val="家屬自備" onclick="chipClick(this)">家屬自備</span>
+    </div>
+    <input class="fi" id="ew-method-other" placeholder="其他換藥方式（自行填寫）" style="margin-top:6px">
+    <label class="fl-label">使用藥物</label>
+    <div class="check-group" id="ew-drug-group">
+      <span class="check-chip" data-val="NEOMYCIN" onclick="chipClick(this)">NEOMYCIN</span>
+      <span class="check-chip" data-val="SILVERZINE" onclick="chipClick(this)">SILVERZINE</span>
+      <span class="check-chip" data-val="碘不痛" onclick="chipClick(this)">碘不痛</span>
+    </div>
+    <input class="fi" id="ew-drug-other" placeholder="其他藥物（自行填寫）" style="margin-top:6px">
+    <label class="fl-label">換藥頻率</label>
+    <select class="fi" id="ew-freq">
+      <option value="1">每天一次</option>
+      <option value="2">每天兩次</option>
+      <option value="3">每天三次</option>
+      <option value="0">依需要</option>
+    </select>
+    <div class="m-actions">
+      <button class="btn-ghost" onclick="closeModal('modal-edit-wound')">取消</button>
+      <button class="btn-o" onclick="submitEditWound()">儲存修改</button>
+    </div>
+  </div>
+</div>
+
+<!-- 編輯皮膚異常 Modal -->
+<div class="ov" id="modal-edit-skin" style="display:none" onclick="if(event.target===this)closeModal('modal-edit-skin')">
+  <div class="ov-box" onclick="event.stopPropagation()">
+    <div class="ov-title">✏️ 編輯皮膚異常</div>
+    <label class="fl-label" style="margin-top:0">住民姓名</label>
+    <input class="fi" id="es-name" list="es-dl" placeholder="選擇或輸入姓名" autocomplete="off">
+    <datalist id="es-dl"></datalist>
+    <label class="fl-label">皮膚異常類型</label>
+    <div class="check-group" id="es-type-group">
+      <span class="check-chip purple-mode" data-val="紅疹" onclick="chipClick(this)">紅疹</span>
+      <span class="check-chip purple-mode" data-val="體癬" onclick="chipClick(this)">體癬</span>
+      <span class="check-chip purple-mode" data-val="濕疹" onclick="chipClick(this)">濕疹</span>
+      <span class="check-chip purple-mode" data-val="浸潤" onclick="chipClick(this)">浸潤</span>
+      <span class="check-chip purple-mode" data-val="瘀青" onclick="chipClick(this)">瘀青</span>
+    </div>
+    <input class="fi" id="es-type-other" placeholder="其他類型（自行填寫）" style="margin-top:6px">
+    <label class="fl-label">部位</label>
+    <input class="fi" id="es-loc" placeholder="如：左手臂、背部…">
+    <label class="fl-label">換藥方式</label>
+    <div class="check-group" id="es-method-group">
+      <span class="check-chip purple-mode" data-val="醫囑" onclick="chipClick(this)">醫囑</span>
+      <span class="check-chip purple-mode" data-val="公藥" onclick="chipClick(this)">公藥</span>
+      <span class="check-chip purple-mode" data-val="開放式護理" onclick="chipClick(this)">開放式護理</span>
+      <span class="check-chip purple-mode" data-val="家屬自備" onclick="chipClick(this)">家屬自備</span>
+    </div>
+    <input class="fi" id="es-method-other" placeholder="其他換藥方式（自行填寫）" style="margin-top:6px">
+    <label class="fl-label">使用藥物</label>
+    <div class="check-group" id="es-drug-group">
+      <span class="check-chip purple-mode" data-val="美康(MYCOMB)" onclick="chipClick(this)">美康(MYCOMB)</span>
+      <span class="check-chip purple-mode" data-val="四益" onclick="chipClick(this)">四益</span>
+      <span class="check-chip purple-mode" data-val="礙沙凝膠" onclick="chipClick(this)">礙沙凝膠</span>
+      <span class="check-chip purple-mode" data-val="優力素(ULEX)" onclick="chipClick(this)">優力素(ULEX)</span>
+      <span class="check-chip purple-mode" data-val="BB LOTION" onclick="chipClick(this)">BB LOTION</span>
+      <span class="check-chip purple-mode" data-val="ECONALONE" onclick="chipClick(this)">ECONALONE</span>
+      <span class="check-chip purple-mode" data-val="安可黴" onclick="chipClick(this)">安可黴</span>
+      <span class="check-chip purple-mode" data-val="得膚寶(Daviobet)" onclick="chipClick(this)">得膚寶(Daviobet)</span>
+      <span class="check-chip purple-mode" data-val="臨得隆(Rinderon-V)" onclick="chipClick(this)">臨得隆(Rinderon-V)</span>
+    </div>
+    <input class="fi" id="es-drug-other" placeholder="其他藥物（自行填寫）" style="margin-top:6px">
+    <label class="fl-label">換藥頻率</label>
+    <select class="fi" id="es-freq">
+      <option value="1">每天一次</option>
+      <option value="2">每天兩次</option>
+      <option value="3">每天三次</option>
+      <option value="0">依需要</option>
+    </select>
+    <div class="m-actions">
+      <button class="btn-ghost" onclick="closeModal('modal-edit-skin')">取消</button>
+      <button class="btn-purple" onclick="submitEditSkin()">儲存修改</button>
+    </div>
+  </div>
+</div>
+
+<!-- 癒合 Modal -->
+<div class="ov" id="modal-heal" style="display:none">
+  <div class="ov-box">
+    <div class="ov-title">✅ 標記癒合</div>
+    <p style="font-size:13px;color:var(--text2);margin-bottom:16px" id="heal-msg"></p>
+    <div class="m-actions">
+      <button class="btn-ghost" onclick="closeModal('modal-heal')">取消</button>
+      <button class="btn-g" onclick="submitHeal()">確認癒合</button>
+    </div>
+  </div>
+</div>
+
+<!-- 住民紀錄單 Modal -->
+<div class="ov" id="modal-res-rec" style="display:none" onclick="if(event.target===this)closeModal('modal-res-rec')">
+  <div class="ov-box wide" onclick="event.stopPropagation()" style="max-width:720px;max-height:88vh">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:12px">
+      <div>
+        <div class="ov-title" style="margin-bottom:2px">📋 <span id="res-rec-name"></span> 護理紀錄單</div>
+        <div style="font-size:11px;color:var(--text2)" id="res-rec-range"></div>
+      </div>
+      <div style="display:flex;gap:6px;flex-shrink:0;flex-wrap:wrap">
+        <button class="btn-p" onclick="downloadExcel()" style="font-size:12px;padding:7px 12px">⬇ Excel</button>
+        <button class="btn-p" onclick="downloadPDF()" style="font-size:12px;padding:7px 12px;background:linear-gradient(135deg,#e67e22,#ca6f1e)">⬇ PDF</button>
+      </div>
+    </div>
+    <div id="res-rec-body" style="overflow-y:auto;max-height:65vh"></div>
+    <div class="m-actions" style="margin-top:12px">
+      <button class="btn-ghost" onclick="closeModal('modal-res-rec')">關閉</button>
+    </div>
+  </div>
+</div>
+
+<!-- 紀錄單 Modal -->
+<div class="ov" id="modal-rec" style="display:none" onclick="if(event.target===this)closeModal('modal-rec')">
+  <div class="ov-box wide" onclick="event.stopPropagation()">
+    <div class="ov-title" id="rec-title">📋 紀錄單</div>
+    <div class="rec-hdr" id="rec-hdr"></div>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>日期</th><th>大小</th><th>外觀</th><th>分泌物</th><th>深度</th><th>執行者</th><th>備註</th><th></th></tr></thead>
+      <tbody id="rec-tbody"></tbody>
+    </table></div>
+    <div class="m-actions">
+      <button class="btn-ghost" onclick="closeModal('modal-rec')">關閉</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══ ACCOUNTS ══════════════════════════════════════════════════════════════
+const DEFAULT_ACCOUNTS=[
+  {username:'admin',password:'admin123',role:'admin',display:'管理員'},
+  {username:'nurse',password:'nurse123',role:'user',display:'護理人員'},
+];
+let accounts,currentUser=null;
+
+function loadAccounts(){
+  accounts=JSON.parse(localStorage.getItem('rj_accounts')||'null')||DEFAULT_ACCOUNTS;
+}
+function saveAccounts(){
+  localStorage.setItem('rj_accounts',JSON.stringify(accounts));
+  // 同步帳號到 Firebase
+  syncAccountsToFirebase();
+}
+async function syncAccountsToFirebase(){
+  try{
+    await fetch(FIREBASE_URL+'/accounts.json',{
+      method:'PUT',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(accounts)
+    });
+  }catch(e){}
+}
+async function loadAccountsFromFirebase(){
+  try{
+    const res=await fetch(FIREBASE_URL+'/accounts.json');
+    if(!res.ok)return false;
+    const data=await res.json();
+    if(data&&Array.isArray(data)&&data.length>0){
+      accounts=data;
+      localStorage.setItem('rj_accounts',JSON.stringify(accounts));
+      return true;
+    }
+  }catch(e){}
+  return false;
+}
+
+function doLogin(){
+  const u=document.getElementById('login-user').value.trim();
+  const p=document.getElementById('login-pass').value;
+  const errEl=document.getElementById('login-err');
+  if(!u||!p){errEl.style.display='block';return;}
+  errEl.style.display='none';
+
+  // 確保預設帳號存在
+  DEFAULT_ACCOUNTS.forEach(da=>{
+    if(!accounts.find(a=>a.username===da.username))accounts.push(da);
+  });
+
+  const acct=accounts.find(a=>a.username===u&&a.password===p);
+  if(!acct){errEl.style.display='block';return;}
+
+  currentUser=acct;
+  sessionStorage.setItem('rj_session',JSON.stringify(acct));
+  startApp();
+
+  // 登入成功後才背景拉 Firebase 帳號（不阻擋登入）
+  loadAccountsFromFirebase().catch(()=>{});
+}
+function doLogout(){
+  currentUser=null;sessionStorage.removeItem('rj_session');
+  document.getElementById('app').style.display='none';
+  document.getElementById('login-screen').style.display='flex';
+  document.getElementById('login-pass').value='';
+  document.getElementById('login-err').style.display='none';
+}
+
+// ── 修改密碼 ──────────────────────────────────────────────────────────────────
+function openChangePassword(){
+  document.getElementById('cp-username').textContent=currentUser.display||currentUser.username;
+  document.getElementById('cp-old').value='';
+  document.getElementById('cp-new').value='';
+  document.getElementById('cp-new2').value='';
+  document.getElementById('cp-err').style.display='none';
+  document.getElementById('modal-change-pw').style.display='flex';
+}
+function submitChangePassword(){
+  const oldPw=document.getElementById('cp-old').value;
+  const newPw=document.getElementById('cp-new').value.trim();
+  const newPw2=document.getElementById('cp-new2').value.trim();
+  const errEl=document.getElementById('cp-err');
+  if(oldPw!==currentUser.password){errEl.textContent='舊密碼錯誤';errEl.style.display='block';return;}
+  if(!newPw){errEl.textContent='新密碼不能空白';errEl.style.display='block';return;}
+  if(newPw!==newPw2){errEl.textContent='兩次密碼不一致';errEl.style.display='block';return;}
+  // 更新帳號
+  const idx=accounts.findIndex(a=>a.username===currentUser.username);
+  if(idx>=0){accounts[idx].password=newPw;currentUser.password=newPw;}
+  sessionStorage.setItem('rj_session',JSON.stringify(currentUser));
+  saveAccounts();
+  closeModal('modal-change-pw');
+  alert('✅ 密碼已更新！');
+}
+function startApp(){
+  document.getElementById('login-screen').style.display='none';
+  document.getElementById('app').style.display='block';
+  document.getElementById('role-dot').className='role-dot '+currentUser.role;
+  const roleText=getRoleLabel(currentUser.role);
+  const nameText=currentUser.display||currentUser.username;
+  document.getElementById('user-label').textContent=`${roleText} ${nameText}`;
+  document.querySelectorAll('.admin-tab').forEach(el=>el.style.display=currentUser.role==='admin'?'':'none');
+  document.getElementById('hdr-date').textContent=new Date().toLocaleDateString('zh-TW',{year:'numeric',month:'long',day:'numeric',weekday:'long'});
+  initAllChips();
+  updateAllDatalist();
+  renderDaily();
+  // 登入後從 Firebase 拉最新資料
+  loadFromFirebase().then(ok=>{
+    if(ok){renderDaily();updateAllDatalist();}
+  });
+}
+
+// ═══ DATA ═══════════════════════════════════════════════════════════════════
+const DEFAULT_RESIDENTS=[
+  {id:'r_101A',room:'101A',name:'張騰芳'},{id:'r_101B',room:'101B',name:'吳春梅'},{id:'r_101C',room:'101C',name:'陳張小琴'},
+  {id:'r_102A',room:'102A',name:'周賴嫂'},{id:'r_102B',room:'102B',name:'黃張六妹'},{id:'r_102C',room:'102C',name:'陳淑嬌'},
+  {id:'r_103A',room:'103A',name:'林秋菊'},{id:'r_103B',room:'103B',name:'林惠玲'},{id:'r_103C',room:'103C',name:'陳秀麗'},
+  {id:'r_105A',room:'105A',name:'謝保林'},{id:'r_105B',room:'105B',name:'林文智'},{id:'r_105C',room:'105C',name:'曾敏男'},
+  {id:'r_105D',room:'105D',name:'姜永明'},{id:'r_105E',room:'105E',name:'陳家明'},
+  {id:'r_106B',room:'106B',name:'邱膺誠'},{id:'r_107A',room:'107A',name:'陳林貞'},
+  {id:'r_107B',room:'107B',name:'蘇吳金速'},{id:'r_107C',room:'107C',name:'蘇秀花'},{id:'r_107D',room:'107D',name:'張美惠'},
+  {id:'r_201A',room:'201A',name:'卓丁藤'},{id:'r_201B',room:'201B',name:'張揚金粒'},{id:'r_201C',room:'201C',name:'孫懷秋'},
+  {id:'r_201D',room:'201D',name:'傅楊香'},{id:'r_201E',room:'201E',name:'武詩怡'},{id:'r_201F',room:'201F',name:'簡素貞'},
+  {id:'r_202A',room:'202A',name:'陳春榮'},{id:'r_202B',room:'202B',name:'黃武安'},{id:'r_202C',room:'202C',name:'張祥徽'},
+  {id:'r_202D',room:'202D',name:'賴翊景'},{id:'r_202E',room:'202E',name:'徐文能'},{id:'r_202F',room:'202F',name:'呂文正'},
+  {id:'r_202G',room:'202G',name:'吳進義'},{id:'r_203A',room:'203A',name:'吳廖智'},{id:'r_203B',room:'203B',name:'羅春池'},
+  {id:'r_206A',room:'206A',name:'蔣林月嬌'},{id:'r_206B',room:'206B',name:'張美麗'},{id:'r_206C',room:'206C',name:'林王絹'},
+  {id:'r_207A',room:'207A',name:'黃吳素清'},{id:'r_207B',room:'207B',name:'吳梅蘭'},{id:'r_207C',room:'207C',name:'何麗幸'},
+  {id:'r_207D',room:'207D',name:'何游淑娥'},{id:'r_207E',room:'207E',name:'戴王溫'},{id:'r_207F',room:'207F',name:'簡陳塘妹'},
+  {id:'r_208A',room:'208A',name:'徐月琴'},{id:'r_208B',room:'208B',name:'許桂連'},{id:'r_208C',room:'208C',name:'曾愛貞'},
+  {id:'r_301A',room:'301A',name:'尹陳春秀'},{id:'r_301B',room:'301B',name:'高銘卿'},{id:'r_301C',room:'301C',name:'陳麗花'},
+  {id:'r_301D',room:'301D',name:'張月霞'},{id:'r_301E',room:'301E',name:'詹劉秀鶯'},{id:'r_301F',room:'301F',name:'呂惠美'},
+  {id:'r_301G',room:'301G',name:'顏謹'},{id:'r_302A',room:'302A',name:'林文郎'},{id:'r_302B',room:'302B',name:'張金山'},
+  {id:'r_302C',room:'302C',name:'沈明德'},{id:'r_302D',room:'302D',name:'徐文安'},{id:'r_302E',room:'302E',name:'莊育桐'},
+  {id:'r_302F',room:'302F',name:'陳秀章'},{id:'r_303A',room:'303A',name:'蘇阿慶'},{id:'r_303B',room:'303B',name:'郭有恆'},
+  {id:'r_303C',room:'303C',name:'楊福財'},{id:'r_306A',room:'306A',name:'傅李福妹'},{id:'r_306B',room:'306B',name:'袁中欖'},
+  {id:'r_306C',room:'306C',name:'游陳牡丹'},{id:'r_307A',room:'307A',name:'葉佳諼'},{id:'r_307B',room:'307B',name:'張朝欽'},
+  {id:'r_307C',room:'307C',name:'吳孟昌'},{id:'r_307D',room:'307D',name:'林易浩'},{id:'r_307E',room:'307E',name:'謝景模'},
+  {id:'r_307F',room:'307F',name:'羅睿璿'},
+];
+
+const DEFAULT_PRICES=[
+  // 紗布（以片計算）
+  {id:'p1',name:'2*2紗布',unit:'片',price:0.7,note:'(7元/包，10片/包)'},
+  {id:'p2',name:'3*3紗布',unit:'片',price:1,note:'(10元/包，10片/包)'},
+  {id:'p3',name:'4*4紗布',unit:'片',price:1.5,note:'(15元/包，10片/包)'},
+  // 棉棒（以支計算）
+  {id:'p4',name:'沖洗棉棒(無菌)',unit:'支',price:2,note:'(10元/包，5支/包)'},
+  {id:'p5',name:'口腔/普通棉棒(無菌)',unit:'支',price:1,note:'(10元/包，10支/包)'},
+  // 其他
+  {id:'p6',name:'4*4Y紗(無菌)',unit:'包',price:5,note:''},
+  {id:'p7',name:'3M膠帶',unit:'捲',price:30,note:''},
+  {id:'p8',name:'空針',unit:'支',price:10,note:''},
+  {id:'p9',name:'針頭',unit:'支',price:3,note:''},
+  {id:'p10',name:'頭皮(蝴蝶)針',unit:'個',price:30,note:''},
+  {id:'p11',name:'酒精棉片',unit:'片',price:1,note:''},
+  {id:'p12',name:'清潔紗布2*2',unit:'包',price:65,note:''},
+  {id:'p13',name:'清潔紗布3*3',unit:'包',price:130,note:''},
+  {id:'p14',name:'清潔紗布4*4',unit:'包',price:130,note:''},
+  {id:'p15',name:'單次導尿ICP',unit:'次',price:100,note:''},
+  {id:'p16',name:'2000cc尿袋',unit:'只',price:60,note:''},
+  {id:'p17',name:'尿套組(透明)',unit:'捲',price:400,note:''},
+  {id:'p18',name:'PE手套',unit:'盒',price:35,note:''},
+  {id:'p19',name:'乳膠手套',unit:'盒',price:230,note:''},
+  {id:'p20',name:'抽痰管',unit:'支',price:10,note:''},
+  {id:'p21',name:'灌食空針',unit:'支',price:25,note:''},
+  {id:'p22',name:'尿布L號',unit:'袋',price:225,note:''},
+  {id:'p23',name:'尿布M號',unit:'袋',price:225,note:''},
+  {id:'p24',name:'小尿片',unit:'袋',price:170,note:''},
+  {id:'p25',name:'看護墊',unit:'袋',price:130,note:''},
+  {id:'p26',name:'濕紙巾',unit:'包',price:50,note:''},
+  {id:'p27',name:'衛生紙',unit:'袋',price:100,note:''},
+  {id:'p28',name:'奶粉',unit:'袋',price:1500,note:''},
+  {id:'p29',name:'抽痰',unit:'次',price:10,note:''},
+  {id:'p30',name:'血糖',unit:'次',price:50,note:''},
+  {id:'p31',name:'甘油球',unit:'盒',price:65,note:''},
+  {id:'p32',name:'醫療口罩',unit:'片',price:5,note:''},
+  {id:'p33',name:'尿管(一般)',unit:'支',price:100,note:''},
+  {id:'p34',name:'尿管(矽膠)',unit:'支',price:150,note:''},
+  {id:'p35',name:'鼻胃管(一般)',unit:'條',price:100,note:''},
+  {id:'p36',name:'鼻胃管(矽膠)',unit:'條',price:200,note:''},
+  {id:'p37',name:'氧氣鼻導管',unit:'條',price:50,note:''},
+  {id:'p38',name:'氧氣面罩',unit:'組',price:150,note:''},
+  {id:'p39',name:'傷口護理費(5cm以下)',unit:'次',price:30,note:''},
+  {id:'p40',name:'傷口護理費(6-10cm)',unit:'次',price:50,note:''},
+  {id:'p41',name:'傷口護理費(11-19cm)',unit:'次',price:80,note:''},
+  {id:'p42',name:'傷口護理費(20cm以下)',unit:'次',price:100,note:''},
+];
+
+let residents,prices,wounds,skinItems,supplyLogs;
+let currentItemId=null,currentItemType=null;
+let db=null; // Firebase db，初始化後才賦值
+
+const uid=()=>Math.random().toString(36).slice(2,9);
+const todayStr=()=>new Date().toISOString().slice(0,10);
+const fmtDate=d=>{try{return new Date(d).toLocaleDateString('zh-TW',{month:'2-digit',day:'2-digit'})}catch{return d}};
+const fmtFull=d=>{try{return new Date(d).toLocaleDateString('zh-TW',{year:'numeric',month:'2-digit',day:'2-digit'})}catch{return d}};
+const priceById=id=>prices.find(p=>p.id===id)||{};
+
+// Firebase 初始化（用 try-catch 保護，失敗不影響登入）
+try{
+  const FIREBASE_CONFIG={
+    databaseURL:'https://renyi-wound-care-default-rtdb.asia-southeast1.firebasedatabase.app'
+  };
+  if(!firebase.apps.length){firebase.initializeApp(FIREBASE_CONFIG);}
+  db=firebase.database();
+  console.log('Firebase 初始化成功');
+}catch(e){
+  console.warn('Firebase 初始化失敗，使用本機模式：',e);
+  db=null;
+}
+
+let syncTimer=null;
+
+// ── 本機儲存 ──────────────────────────────────────────────────────────────────
+function saveLocal(){
+  localStorage.setItem('rj_residents',JSON.stringify(residents));
+  localStorage.setItem('rj_prices',JSON.stringify(prices));
+  localStorage.setItem('rj_wounds',JSON.stringify(wounds));
+  localStorage.setItem('rj_skin',JSON.stringify(skinItems));
+  localStorage.setItem('rj_supply',JSON.stringify(supplyLogs));
+}
+
+function loadLocal(){
+  residents=JSON.parse(localStorage.getItem('rj_residents')||'null')||DEFAULT_RESIDENTS;
+  prices=JSON.parse(localStorage.getItem('rj_prices')||'null')||DEFAULT_PRICES;
+  wounds=JSON.parse(localStorage.getItem('rj_wounds')||'null')||[];
+  skinItems=JSON.parse(localStorage.getItem('rj_skin')||'null')||[];
+  supplyLogs=JSON.parse(localStorage.getItem('rj_supply')||'null')||[];
+  if(!Array.isArray(wounds))wounds=[];
+  if(!Array.isArray(skinItems))skinItems=[];
+  if(!Array.isArray(supplyLogs))supplyLogs=[];
+  if(!Array.isArray(residents))residents=DEFAULT_RESIDENTS;
+  if(!Array.isArray(prices))prices=DEFAULT_PRICES;
+}
+
+// ── Firebase SDK 同步 ─────────────────────────────────────────────────────────
+function save(){
+  saveLocal();
+  clearTimeout(syncTimer);
+  syncTimer=setTimeout(syncToFirebase,1500);
+  setSyncUI('waiting');
+}
+
+function loadData(){loadLocal();}
+
+async function syncToFirebase(){
+  if(!db){setSyncUI('idle');return;}
+  setSyncUI('syncing');
+  try{
+    await db.ref('/data').set({
+      wounds:wounds||[],skin:skinItems||[],supply:supplyLogs||[],
+      residents:residents||[],prices:prices||[],
+      lastSync:new Date().toISOString()
+    });
+    setSyncUI('ok');
+    localStorage.setItem('rj_last_sync',new Date().toISOString());
+  }catch(e){console.error('Firebase sync error:',e);setSyncUI('error');}
+}
+
+async function syncAccountsToFirebase(){
+  if(!db)return;
+  try{await db.ref('/accounts').set(accounts);}catch(e){console.error(e);}
+}
+
+async function loadAccountsFromFirebase(){
+  if(!db)return false;
+  try{
+    const snap=await db.ref('/accounts').get();
+    if(snap.exists()){
+      const data=snap.val();
+      if(Array.isArray(data)&&data.length>0){
+        accounts=data;
+        localStorage.setItem('rj_accounts',JSON.stringify(accounts));
+        return true;
+      }
+    }
+  }catch(e){console.error('Load accounts error:',e);}
+  return false;
+}
+
+async function loadFromFirebase(){
+  if(!db){setSyncUI('idle');return false;}
+  setSyncUI('syncing');
+  try{
+    const snap=await db.ref('/data').get();
+    if(snap.exists()){
+      const data=snap.val();
+      const localSync=localStorage.getItem('rj_last_sync')||'';
+      const remoteSync=data.lastSync||'';
+      if(remoteSync&&localSync&&remoteSync<=localSync){setSyncUI('ok');return false;}
+      const safeArr=(v,fb)=>Array.isArray(v)?v:(fb||[]);
+      const r=safeArr(data.residents,residents).filter(x=>x&&x.id&&x.name);
+      const p=safeArr(data.prices,prices).filter(x=>x&&x.id&&x.name);
+      const w=safeArr(data.wounds,[]).filter(x=>x&&x.id&&x.name);
+      const s=safeArr(data.skin,[]).filter(x=>x&&x.id&&x.name);
+      const l=safeArr(data.supply,[]).filter(x=>x&&x.id);
+      if(r.length)residents=r;if(p.length)prices=p;
+      wounds=w;skinItems=s;supplyLogs=l;
+      saveLocal();setSyncUI('ok');return true;
+    }
+    setSyncUI('ok');return false;
+  }catch(e){console.error('Load Firebase error:',e);setSyncUI('error');return false;}
+}
+
+async function mergeLinebotSupply(){
+  if(!db)return;
+  try{
+    const snap=await db.ref('/linebot/supply').get();
+    if(!snap.exists())return;
+    const linebotLogs=snap.val();
+    if(!Array.isArray(linebotLogs)||!linebotLogs.length)return;
+    const existingIds=new Set(supplyLogs.map(l=>l.id));
+    const newLogs=linebotLogs.filter(l=>l&&l.id&&!existingIds.has(l.id));
+    if(!newLogs.length)return;
+    supplyLogs=[...supplyLogs,...newLogs];
+    saveLocal();
+    await db.ref('/data/supply').set(supplyLogs);
+    await db.ref('/linebot/supply').remove();
+    console.log('合併 LINE Bot 耗材：'+newLogs.length+' 筆');
+    renderTodayLog();
+    setSyncUI('ok');
+  }catch(e){console.error('mergeLinebotSupply error:',e);}
+}
+
+async function manualSync(){
+  if(!db){alert('Firebase 未連線，目前為本機模式');setSyncUI('idle');return;}
+  setSyncUI('syncing');
+  try{
+    // 先合併 LINE Bot 資料
+    await mergeLinebotSupply();
+    await syncToFirebase();
+    const snap=await db.ref('/data').get();
+    if(snap.exists()){
+      const data=snap.val();
+      const safeArr=(v,fb)=>Array.isArray(v)?v:(fb||[]);
+      residents=safeArr(data.residents,residents).filter(r=>r&&r.id&&r.name);
+      prices=safeArr(data.prices,prices).filter(p=>p&&p.id&&p.name);
+      wounds=safeArr(data.wounds,[]).filter(w=>w&&w.id&&w.name);
+      skinItems=safeArr(data.skin,[]).filter(s=>s&&s.id&&s.name);
+      supplyLogs=safeArr(data.supply,[]).filter(l=>l&&l.id);
+      if(!residents.length)residents=DEFAULT_RESIDENTS;
+      if(!prices.length)prices=DEFAULT_PRICES;
+      localStorage.setItem('rj_last_sync',data.lastSync||new Date().toISOString());
+      saveLocal();setSyncUI('ok');
+      renderDaily();updateAllDatalist();
+      alert('✅ 同步完成！');
+    }else{
+      setSyncUI('ok');
+      alert('✅ 已將本機資料推送到雲端！');
+    }
+  }catch(e){
+    console.error('Manual sync error:',e);
+    setSyncUI('error');
+    alert('⚠️ 同步失敗：'+e.message);
+  }
+}
+
+function setSyncUI(status){
+  const dot=document.getElementById('sync-dot');
+  const label=document.getElementById('sync-label');
+  if(!dot||!label)return;
+  const map={
+    waiting:{color:'#f39c12',text:'待同步…'},
+    syncing:{color:'#f39c12',text:'同步中…'},
+    ok:     {color:'#2ecc71',text:'已同步'},
+    error:  {color:'#e74c3c',text:'同步失敗'},
+    idle:   {color:'#bbb',   text:'本機模式'},
+  };
+  const s=map[status]||map.idle;
+  dot.style.background=s.color;
+  label.textContent=s.text;
+}
+
+function updateAllDatalist(){
+  // 供應耗材住民 datalist
+  const opts=residents.map(r=>`<option value="${r.name}">${r.room} ${r.name}</option>`).join('');
+  ['res-dl','aw-dl','sk-dl'].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=opts;});
+
+  // 紀錄單和報表改用 select
+  populateResidentSelect('rl-select');
+  populateResidentSelect('rep-select');
+}
+
+function populateResidentSelect(selectId,filter=''){
+  const el=document.getElementById(selectId);
+  if(!el)return;
+  const sorted=[...residents].sort((a,b)=>a.room.localeCompare(b.room,'zh-TW'));
+  const filtered=filter?sorted.filter(r=>r.room.includes(filter)||r.name.includes(filter)):sorted;
+  el.innerHTML='<option value="">── 全部住民 ──</option>'+
+    filtered.map(r=>`<option value="${r.name}">${r.room}　${r.name}</option>`).join('');
+}
+
+function filterRlSelect(val){populateResidentSelect('rl-select',val);}
+function filterRepSelect(val){populateResidentSelect('rep-select',val);}
+
+// ═══ Tabs ═══════════════════════════════════════════════════════════════════
+function switchTab(id){
+  const tabs=['daily','wounds','supply','reclist','report','settings'];
+  document.querySelectorAll('.tab-btn').forEach((b,i)=>b.classList.toggle('active',tabs[i]===id));
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  if(id==='daily')renderDaily();
+  if(id==='wounds')renderWounds();
+  if(id==='supply')renderSupplyPage();
+  if(id==='reclist')initRecList();
+  if(id==='report')initReport();
+  if(id==='settings'){
+    if(currentUser?.role!=='admin'){alert('僅管理員可使用設定頁面');switchTab('daily');return;}
+    renderSettings();
+  }
+}
+
+// ═══ 紀錄單 Tab ═══════════════════════════════════════════════════════════════
+function initRecList(){
+  const now=new Date(),y=now.getFullYear(),m=now.getMonth();
+  if(!document.getElementById('rl-from').value){
+    document.getElementById('rl-from').value=new Date(y,m,1).toISOString().slice(0,10);
+    document.getElementById('rl-to').value=new Date(y,m+1,0).toISOString().slice(0,10);
+  }
+  updateAllDatalist();
+  renderRecList();
+}
+
+function renderRecList(){
+  const from=document.getElementById('rl-from').value;
+  const to=document.getElementById('rl-to').value;
+  const nf=document.getElementById('rl-select').value.trim();
+
+  const allItems=[
+    ...wounds.map(w=>({...w,_type:'wound'})),
+    ...skinItems.map(s=>({...s,_type:'skin'}))
+  ];
+  const filtered=allItems.filter(w=>{
+    if(nf&&!w.name.includes(nf))return false;
+    return w.records.some(r=>r.date>=from&&r.date<=to);
+  });
+
+  const byResident={};
+  filtered.forEach(w=>{
+    if(!byResident[w.name])byResident[w.name]={name:w.name,room:w.room||'',items:[]};
+    byResident[w.name].items.push(w);
+  });
+
+  const el=document.getElementById('rl-residents');
+  if(!Object.keys(byResident).length){
+    el.innerHTML='<div class="empty">查無資料，請調整搜尋條件</div>';return;
+  }
+  el.innerHTML=Object.values(byResident)
+    .sort((a,b)=>a.room.localeCompare(b.room,'zh-TW'))
+    .map(res=>{
+      const recCount=res.items.reduce((s,w)=>s+w.records.filter(r=>r.date>=from&&r.date<=to).length,0);
+      return `<div class="w-card" style="cursor:pointer" onclick="openResidentRecords('${encodeURIComponent(res.name)}','${from}','${to}')">
+        <div class="w-info">
+          <div class="c-name">${res.room?res.room+' ':''} ${res.name}</div>
+          <div class="c-sub">共 ${res.items.length} 筆傷口／皮膚 ・ ${recCount} 次護理紀錄</div>
+          <div class="w-meta">${from} ～ ${to}</div>
+        </div>
+        <div style="color:var(--blue);font-size:22px;font-weight:300">›</div>
+      </div>`;
+    }).join('');
+}
+
+function openResidentRecords(encodedName,from,to){
+  const name=decodeURIComponent(encodedName);
+  const wItems=wounds.filter(w=>w.name===name);
+  const sItems=skinItems.filter(s=>s.name===name);
+  const room=wItems[0]?.room||sItems[0]?.room||residents.find(r=>r.name===name)?.room||'';
+
+  let html='';
+  const renderSection=(items,type)=>{
+    items.forEach(w=>{
+      const recs=w.records.filter(r=>r.date>=from&&r.date<=to);
+      if(!recs.length)return;
+      html+=`<div style="margin-bottom:16px">
+        <div style="font-size:12px;font-weight:700;color:${type==='wound'?'var(--red)':'var(--purple)'};
+          background:${type==='wound'?'var(--red-light)':'var(--purple-light)'};
+          padding:6px 10px;border-radius:8px;margin-bottom:6px">
+          ${type==='wound'?'🩹 傷口：'+w.location:'🔴 皮膚異常：'+w.types}
+          ${w.range?' ('+w.range+')':''}${w.status==='healed'?' ✅已癒合':''}
+        </div>`;
+      if(w.methods)html+=`<div style="font-size:11px;color:var(--text2);margin-bottom:3px">換藥方式：${w.methods}</div>`;
+      if(w.drugs)html+=`<div style="font-size:11px;color:var(--text2);margin-bottom:7px">藥物：${w.drugs}</div>`;
+      html+=`<div style="overflow-x:auto;border-radius:8px;border:1px solid var(--border)">
+        <table style="width:100%;border-collapse:collapse;font-size:11px;background:white">
+        <thead><tr style="background:#f4f7fa">
+          <th style="padding:6px 8px;border-bottom:1.5px solid var(--border);white-space:nowrap">日期</th>
+          <th style="padding:6px 8px;border-bottom:1.5px solid var(--border)">大小/狀況</th>
+          <th style="padding:6px 8px;border-bottom:1.5px solid var(--border)">外觀</th>
+          <th style="padding:6px 8px;border-bottom:1.5px solid var(--border)">分泌物</th>
+          <th style="padding:6px 8px;border-bottom:1.5px solid var(--border)">深度</th>
+          <th style="padding:6px 8px;border-bottom:1.5px solid var(--border)">執行者</th>
+          <th style="padding:6px 8px;border-bottom:1.5px solid var(--border)">備註</th>
+        </tr></thead><tbody>
+        ${recs.map(r=>`<tr>
+          <td style="padding:5px 8px;border-bottom:1px solid #f0f0f0;white-space:nowrap">${fmtFull(r.date)}</td>
+          <td style="padding:5px 8px;border-bottom:1px solid #f0f0f0">${r.size||r.condition||'—'}</td>
+          <td style="padding:5px 8px;border-bottom:1px solid #f0f0f0">${r.appearance||r.range||'—'}</td>
+          <td style="padding:5px 8px;border-bottom:1px solid #f0f0f0">${r.exudate||'—'}</td>
+          <td style="padding:5px 8px;border-bottom:1px solid #f0f0f0">${r.depth||'—'}</td>
+          <td style="padding:5px 8px;border-bottom:1px solid #f0f0f0;color:var(--blue);font-weight:600">${r.operator||'—'}</td>
+          <td style="padding:5px 8px;border-bottom:1px solid #f0f0f0">${r.note||'—'}</td>
+        </tr>`).join('')}
+        </tbody></table></div></div>`;
+    });
+  };
+  renderSection(wItems,'wound');
+  renderSection(sItems,'skin');
+
+  document.getElementById('res-rec-body').innerHTML=html||'<div class="empty">此期間無護理紀錄</div>';
+  document.getElementById('res-rec-name').textContent=`${room?room+' ':''}${name}`;
+  document.getElementById('res-rec-range').textContent=`${from} ～ ${to}`;
+  window._currentRecName=name;
+  window._currentRecFrom=from;
+  window._currentRecTo=to;
+  document.getElementById('modal-res-rec').style.display='flex';
+}
+
+function downloadExcel(){
+  const name=window._currentRecName;
+  const from=window._currentRecFrom;
+  const to=window._currentRecTo;
+  if(!name){alert('請先選擇住民');return;}
+  const room=residents.find(r=>r.name===name)?.room||'';
+
+  const rows=[
+    ['仁義護理之家 傷口護理紀錄單'],
+    ['住民：'+room+' '+name,'期間：'+from+' ～ '+to],
+    [],
+    ['類型','部位/類型','換藥方式','藥物','日期','大小/狀況','外觀','分泌物','深度','執行者','備註']
+  ];
+  const addItems=(items,type)=>{
+    items.forEach(w=>{
+      w.records.filter(r=>r.date>=from&&r.date<=to).forEach(r=>{
+        rows.push([
+          type==='wound'?'傷口':'皮膚異常',
+          type==='wound'?w.location:w.types,
+          w.methods||'',w.drugs||'',
+          fmtFull(r.date),
+          r.size||r.condition||'',
+          r.appearance||r.range||'',
+          r.exudate||'',r.depth||'',
+          r.operator||'',r.note||''
+        ]);
+      });
+    });
+  };
+  addItems(wounds.filter(w=>w.name===name),'wound');
+  addItems(skinItems.filter(s=>s.name===name),'skin');
+
+  const csv='\uFEFF'+rows.map(r=>
+    r.map(c=>'"'+String(c==null?'':c).replace(/"/g,'""')+'"').join(',')
+  ).join('\n');
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=(room+name+'_傷口護理紀錄_'+from+'_'+to+'.csv');
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(()=>{document.body.removeChild(a);URL.revokeObjectURL(a.href);},1000);
+}
+
+function buildPrintHTML(name,from,to){
+  const room=residents.find(r=>r.name===name)?.room||'';
+  const wItems=wounds.filter(w=>w.name===name);
+  const sItems=skinItems.filter(s=>s.name===name);
+
+  let body='';
+  const addSec=(items,type)=>{
+    items.forEach(w=>{
+      const recs=w.records.filter(r=>r.date>=from&&r.date<=to);
+      if(!recs.length)return;
+      body+=`<h2 class="${type==='wound'?'w':'s'}">`
+        +(type==='wound'?'🩹 傷口：'+w.location:'🔴 皮膚異常：'+w.types)
+        +(w.range?' ('+w.range+')':'')
+        +(w.status==='healed'?' ✅已癒合':'')
+        +'</h2>';
+      if(w.conditions)body+='<div class="info">傷口狀況：'+w.conditions+'</div>';
+      if(w.methods)body+='<div class="info">換藥方式：'+w.methods+'</div>';
+      if(w.drugs)body+='<div class="info">使用藥物：'+w.drugs+'</div>';
+      body+='<table><thead><tr><th>日期</th><th>大小/狀況</th><th>外觀</th><th>分泌物</th><th>深度</th><th>執行者</th><th>備註</th></tr></thead><tbody>';
+      recs.forEach(r=>{
+        body+='<tr>'
+          +'<td style="white-space:nowrap">'+fmtFull(r.date)+'</td>'
+          +'<td>'+(r.size||r.condition||'—')+'</td>'
+          +'<td>'+(r.appearance||r.range||'—')+'</td>'
+          +'<td>'+(r.exudate||'—')+'</td>'
+          +'<td>'+(r.depth||'—')+'</td>'
+          +'<td style="color:#1d6fa4;font-weight:600">'+(r.operator||'—')+'</td>'
+          +'<td>'+(r.note||'—')+'</td>'
+          +'</tr>';
+      });
+      body+='</tbody></table>';
+    });
+  };
+  addSec(wItems,'wound');
+  addSec(sItems,'skin');
+
+  return '<!DOCTYPE html><html lang="zh-TW"><head>'
+    +'<meta charset="UTF-8">'
+    +'<title>'+room+name+' 傷口護理紀錄單</title>'
+    +'<style>'
+    +'*{box-sizing:border-box;margin:0;padding:0}'
+    +'body{font-family:Arial,sans-serif;font-size:12px;color:#1a2332;padding:20px;max-width:900px;margin:0 auto}'
+    +'.hdr{border-bottom:2px solid #1a5276;padding-bottom:10px;margin-bottom:16px}'
+    +'h1{font-size:16px;font-weight:700;color:#1a5276;margin-bottom:4px}'
+    +'.sub{font-size:11px;color:#555}'
+    +'h2{font-size:12px;font-weight:700;padding:5px 10px;border-radius:5px;margin:14px 0 5px}'
+    +'h2.w{background:#fdedec;color:#c0392b}'
+    +'h2.s{background:#f4ecf7;color:#7d3c98}'
+    +'.info{font-size:11px;color:#555;margin-bottom:3px}'
+    +'table{width:100%;border-collapse:collapse;font-size:11px;margin:6px 0 10px}'
+    +'th{background:#eef2f7;padding:6px 7px;border:1px solid #bbb;font-weight:700;text-align:left;white-space:nowrap}'
+    +'td{padding:5px 7px;border:1px solid #ddd}'
+    +'tr:nth-child(even) td{background:#f9f9f9}'
+    +'@media print{body{padding:6px}}'
+    +'</style></head><body>'
+    +'<div class="hdr"><h1>仁義護理之家 傷口護理紀錄單</h1>'
+    +'<div class="sub">住民：<strong>'+(room?room+' ':'')+name+'</strong>'
+    +'　期間：<strong>'+from+' ～ '+to+'</strong>'
+    +'　列印：'+fmtFull(todayStr())+'</div></div>'
+    +body
+    +'</body></html>';
+}
+
+function downloadPDF(){
+  const name=window._currentRecName;
+  const from=window._currentRecFrom;
+  const to=window._currentRecTo;
+  if(!name){alert('請先選擇住民');return;}
+
+  const html=buildPrintHTML(name,from,to);
+
+  // 用隱藏 iframe 列印，不需要 window.open
+  let iframe=document.getElementById('print-iframe');
+  if(!iframe){
+    iframe=document.createElement('iframe');
+    iframe.id='print-iframe';
+    iframe.style.cssText='position:fixed;top:-9999px;left:-9999px;width:1px;height:1px;border:none';
+    document.body.appendChild(iframe);
+  }
+  const doc=iframe.contentDocument||iframe.contentWindow.document;
+  doc.open();doc.write(html);doc.close();
+  // 等內容載入後列印
+  setTimeout(()=>{
+    iframe.contentWindow.focus();
+    iframe.contentWindow.print();
+  },400);
+}
+
+// ─── 樓層輔助 ───────────────────────────────────────────────────────────────
+function getFloor(room){
+  if(!room)return '其他';
+  const m=room.match(/^(\d+)/);
+  if(!m)return '其他';
+  const n=parseInt(m[1]);
+  if(n<200)return '1樓';
+  if(n<300)return '2樓';
+  if(n<400)return '3樓';
+  return '其他';
+}
+const FLOOR_ORDER=['1樓','2樓','3樓','其他'];
+const FLOOR_COLOR={'1樓':'#1d6fa4','2樓':'#1e8449','3樓':'#7d3c98','其他':'#7f8c8d'};
+
+function groupByFloor(list){
+  const groups={};
+  list.forEach(item=>{
+    const f=getFloor(item.room);
+    if(!groups[f])groups[f]=[];
+    groups[f].push(item);
+  });
+  return groups;
+}
+
+function floorSection(floor,html){
+  const color=FLOOR_COLOR[floor]||'#555';
+  return `<div style="margin-bottom:14px">
+    <div style="font-size:12px;font-weight:700;color:${color};background:${color}18;
+      border-left:3px solid ${color};padding:5px 10px;border-radius:0 6px 6px 0;margin-bottom:8px">
+      🏢 ${floor}
+    </div>
+    ${html}
+  </div>`;
+}
+
+// ═══ Daily ══════════════════════════════════════════════════════════════════
+function renderDaily(){
+  if(!Array.isArray(wounds))wounds=[];
+  if(!Array.isArray(skinItems))skinItems=[];
+  if(!Array.isArray(supplyLogs))supplyLogs=[];
+  wounds.forEach(w=>{if(!Array.isArray(w.records))w.records=[];});
+  skinItems.forEach(s=>{if(!Array.isArray(s.records))s.records=[];});
+
+  const today=todayStr();
+  const activeW=wounds.filter(w=>w&&w.status==='active');
+  const activeS=skinItems.filter(s=>s&&s.status==='active');
+  const pendW=activeW.filter(w=>!w.records.some(r=>r&&r.date===today));
+  const doneW=activeW.filter(w=>w.records.some(r=>r&&r.date===today));
+  const pendS=activeS.filter(s=>!s.records.some(r=>r&&r.date===today));
+  const doneS=activeS.filter(s=>s.records.some(r=>r&&r.date===today));
+  const total=pendW.length+pendS.length;
+  const badge=document.getElementById('pending-badge');
+  badge.textContent=total>0?`待處理 ${total} 項`:'今日完成 ✓';
+  badge.className='badge '+(total>0?'orange':'green');
+
+  const cardW=(w,done)=>`<div class="d-card ${done?'done':''}">
+    <div>
+      <div class="c-header">
+        ${w.room?`<span class="c-room">${w.room}</span>`:''}
+        <span class="c-name">${w.name}</span>
+      </div>
+      <div class="c-loc">🩹 ${w.location}${w.range?' · '+w.range:''}</div>
+      ${done?(()=>{const r=w.records.find(x=>x.date===today);return r?`<div class="c-detail">👤${r.operator||'—'}</div>`:''})():''}
+    </div>
+    <div style="margin-top:4px">
+      ${done?'<div class="done-tag">✓ 完成</div>':`<button class="btn-o" style="width:100%;padding:7px;font-size:12px" onclick="openDress('${w.id}')">換藥</button>`}
+    </div>
+  </div>`;
+
+  const cardS=(s,done)=>`<div class="d-card skin ${done?'done':''}">
+    <div>
+      <div class="c-header">
+        ${s.room?`<span class="c-room">${s.room}</span>`:''}
+        <span class="c-name">${s.name}</span>
+      </div>
+      <div class="c-loc">📍 ${s.location}</div>
+      <div class="c-sub" style="font-size:10px;color:var(--purple)">🔴 ${s.types}</div>
+      ${done?(()=>{const r=s.records.find(x=>x.date===today);return r?`<div class="c-detail">👤${r.operator||'—'}</div>`:''})():''}
+    </div>
+    <div style="margin-top:4px">
+      ${done?'<div class="done-tag">✓ 完成</div>':`<button class="btn-purple" style="width:100%;padding:7px;font-size:12px" onclick="openSkinDress('${s.id}')">護理</button>`}
+    </div>
+  </div>`;
+
+  // 按樓層分組渲染
+  const renderByFloor=(list,cardFn,emptyMsg)=>{
+    if(!list.length)return `<div class="empty ok">${emptyMsg}</div>`;
+    const groups=groupByFloor(list);
+    return FLOOR_ORDER.filter(f=>groups[f]).map(f=>
+      floorSection(f,`<div class="d-grid">${groups[f].map(item=>cardFn(item,false)).join('')}</div>`)
+    ).join('');
+  };
+  const renderByFloorDone=(list,cardFn,emptyMsg)=>{
+    if(!list.length)return `<div class="empty">${emptyMsg}</div>`;
+    const groups=groupByFloor(list);
+    return FLOOR_ORDER.filter(f=>groups[f]).map(f=>
+      floorSection(f,`<div class="d-grid">${groups[f].map(item=>cardFn(item,true)).join('')}</div>`)
+    ).join('');
+  };
+
+  document.getElementById('pending-wounds').innerHTML=renderByFloor(pendW,cardW,'無待換藥');
+  document.getElementById('done-wounds').innerHTML=renderByFloorDone(doneW,cardW,'尚無完成');
+  document.getElementById('pending-skin').innerHTML=renderByFloor(pendS,cardS,'無待護理');
+  document.getElementById('done-skin').innerHTML=renderByFloorDone(doneS,cardS,'尚無完成');
+}
+
+// ═══ Wounds ══════════════════════════════════════════════════════════════════
+function renderWounds(){
+  if(!Array.isArray(wounds))wounds=[];
+  if(!Array.isArray(skinItems))skinItems=[];
+  wounds.forEach(w=>{if(!Array.isArray(w.records))w.records=[];});
+  skinItems.forEach(s=>{if(!Array.isArray(s.records))s.records=[];});
+
+  const makeCard=(w,isSkin)=>{
+    const last=w.records[w.records.length-1];
+    const healed=w.status==='healed';
+    const cls=isSkin?'skin-card':'';
+    return `<div class="w-card ${cls} ${healed?'healed':''}">
+      <div class="w-info">
+        <div class="c-header">
+          ${w.room?`<span class="c-room">${w.room}</span>`:''}
+          <span class="c-name">${w.name||''}</span>
+        </div>
+        ${isSkin
+          ? `<div class="c-loc" style="font-size:14px">📍 ${w.location||''}</div>
+             <div class="c-sub" style="font-size:10px;color:var(--purple)">🔴 ${w.types||''}</div>`
+          : `<div class="c-loc" style="font-size:14px">🩹 ${w.location||''}${w.range?' · '+w.range:''}</div>`
+        }
+        <div class="w-meta">建立：${fmtDate(w.openDate)}${w.healDate?' · 癒合：'+fmtDate(w.healDate):''}</div>
+        ${last?`<div class="w-last">最近：${fmtDate(last.date)}</div>`:''}
+      </div>
+      <div class="w-actions">
+        <button class="btn-sm gray" onclick="openRecords('${w.id}','${isSkin?'skin':'wound'}')">紀錄</button>
+        ${!healed?`<button class="btn-sm ${isSkin?'purple':'blue'}" onclick="${isSkin?'openSkinDress':'openDress'}('${w.id}')">護理</button>`:''}
+        ${!healed?`<button class="btn-sm grn" onclick="openHeal('${w.id}','${isSkin?'skin':'wound'}')">癒合</button>`:''}
+        <button class="btn-sm gray" onclick="openEditItem('${w.id}','${isSkin?'skin':'wound'}')">✏️</button>
+        <button class="btn-sm red" onclick="deleteItem('${w.id}','${isSkin?'skin':'wound'}')">🗑️</button>
+      </div>
+    </div>`;
+  };
+
+  const renderSection=(list,elId,isSkin)=>{
+    const el=document.getElementById(elId);
+    const filtered=list.filter(w=>w&&w.id);
+    if(!filtered.length){el.innerHTML='<div class="empty">無資料</div>';return;}
+    const groups=groupByFloor(filtered);
+    el.innerHTML=FLOOR_ORDER.filter(f=>groups[f]).map(f=>
+      floorSection(f,`<div class="w-grid">${groups[f].map(w=>makeCard(w,isSkin)).join('')}</div>`)
+    ).join('');
+  };
+
+  renderSection(wounds.filter(w=>w.status==='active'),'active-wounds',false);
+  renderSection(skinItems.filter(s=>s.status==='active'),'active-skin',true);
+  renderSection(wounds.filter(w=>w.status==='healed'),'healed-wounds',false);
+  renderSection(skinItems.filter(s=>s.status==='healed'),'healed-skin',true);
+}
+
+// ═══ Checkbox chips ══════════════════════════════════════════════════════════
+function chipClick(el){
+  el.classList.toggle('selected');
+}
+function initAllChips(){
+  // 保留空函式避免呼叫錯誤
+}
+function getChips(groupId){
+  return [...document.querySelectorAll(`#${groupId} .check-chip.selected`)].map(c=>c.dataset.val);
+}
+function resetChips(groupId){
+  document.querySelectorAll(`#${groupId} .check-chip`).forEach(c=>c.classList.remove('selected'));
+}
+
+// ═══ Edit & Delete ════════════════════════════════════════════════════════════
+function openEditItem(id,type){
+  currentItemId=id;currentItemType=type;
+  updateAllDatalist();
+  if(type==='wound'){
+    const w=wounds.find(x=>x.id===id);if(!w)return;
+    document.getElementById('ew-name').value=w.name||'';
+    document.getElementById('ew-loc').value=w.location||'';
+    document.getElementById('ew-range').value=w.range||'';
+    document.getElementById('ew-cond-other').value='';
+    document.getElementById('ew-method-other').value='';
+    document.getElementById('ew-drug-other').value='';
+    // 重設勾選
+    resetChips('ew-cond-group');resetChips('ew-method-group');resetChips('ew-drug-group');
+    // 帶入已選項目
+    const setChips=(groupId,valStr)=>{
+      if(!valStr)return;
+      const vals=valStr.split('、');
+      document.querySelectorAll(`#${groupId} .check-chip`).forEach(c=>{
+        if(vals.includes(c.dataset.val))c.classList.add('selected');
+      });
+      // 不在選項中的放到 other
+      const knownVals=[...document.querySelectorAll(`#${groupId} .check-chip`)].map(c=>c.dataset.val);
+      const others=vals.filter(v=>!knownVals.includes(v));
+      if(others.length){
+        const otherId=groupId.replace('-group','-other').replace('ew-cond','ew-cond').replace('ew-method','ew-method').replace('ew-drug','ew-drug');
+        const otherEl=document.getElementById(otherId.replace('ew-cond-group','ew-cond-other').replace('ew-method-group','ew-method-other').replace('ew-drug-group','ew-drug-other'));
+        if(otherEl)otherEl.value=others.join('、');
+      }
+    };
+    setChips('ew-cond-group',w.conditions);
+    setChips('ew-method-group',w.methods);
+    setChips('ew-drug-group',w.drugs);
+    setSelectVal('ew-freq',w.freq||'1');
+    // datalist
+    const opts=residents.map(r=>`<option value="${r.name}">${r.room} ${r.name}</option>`).join('');
+    document.getElementById('ew-dl').innerHTML=opts;
+    document.getElementById('modal-edit-wound').style.display='flex';
+  } else {
+    const s=skinItems.find(x=>x.id===id);if(!s)return;
+    document.getElementById('es-name').value=s.name||'';
+    document.getElementById('es-loc').value=s.location||'';
+    document.getElementById('es-type-other').value='';
+    document.getElementById('es-method-other').value='';
+    document.getElementById('es-drug-other').value='';
+    resetChips('es-type-group');resetChips('es-method-group');resetChips('es-drug-group');
+    const setChips=(groupId,valStr,otherId)=>{
+      if(!valStr)return;
+      const vals=valStr.split('、');
+      document.querySelectorAll(`#${groupId} .check-chip`).forEach(c=>{
+        if(vals.includes(c.dataset.val))c.classList.add('selected');
+      });
+      const knownVals=[...document.querySelectorAll(`#${groupId} .check-chip`)].map(c=>c.dataset.val);
+      const others=vals.filter(v=>!knownVals.includes(v));
+      if(others.length){const el=document.getElementById(otherId);if(el)el.value=others.join('、');}
+    };
+    setChips('es-type-group',s.types,'es-type-other');
+    setChips('es-method-group',s.methods,'es-method-other');
+    setChips('es-drug-group',s.drugs,'es-drug-other');
+    setSelectVal('es-freq',s.freq||'1');
+    const opts=residents.map(r=>`<option value="${r.name}">${r.room} ${r.name}</option>`).join('');
+    document.getElementById('es-dl').innerHTML=opts;
+    document.getElementById('modal-edit-skin').style.display='flex';
+  }
+}
+
+function submitEditWound(){
+  const w=wounds.find(x=>x.id===currentItemId);if(!w)return;
+  const name=document.getElementById('ew-name').value.trim();
+  const loc=document.getElementById('ew-loc').value.trim();
+  if(!name||!loc)return alert('請填寫住民姓名和傷口位置');
+  const conds=[...getChips('ew-cond-group'),document.getElementById('ew-cond-other').value.trim()].filter(Boolean);
+  const methods=[...getChips('ew-method-group'),document.getElementById('ew-method-other').value.trim()].filter(Boolean);
+  const drugs=[...getChips('ew-drug-group'),document.getElementById('ew-drug-other').value.trim()].filter(Boolean);
+  const matched=residents.find(r=>r.name===name);
+  w.name=name;w.room=matched?.room||w.room||'';
+  w.location=loc;w.range=document.getElementById('ew-range').value.trim();
+  w.conditions=conds.join('、');w.methods=methods.join('、');w.drugs=drugs.join('、');
+  w.freq=document.getElementById('ew-freq').value;
+  save();renderWounds();renderDaily();
+  closeModal('modal-edit-wound');
+}
+
+function submitEditSkin(){
+  const s=skinItems.find(x=>x.id===currentItemId);if(!s)return;
+  const name=document.getElementById('es-name').value.trim();
+  const loc=document.getElementById('es-loc').value.trim();
+  if(!name||!loc)return alert('請填寫住民姓名和部位');
+  const types=[...getChips('es-type-group'),document.getElementById('es-type-other').value.trim()].filter(Boolean);
+  const methods=[...getChips('es-method-group'),document.getElementById('es-method-other').value.trim()].filter(Boolean);
+  const drugs=[...getChips('es-drug-group'),document.getElementById('es-drug-other').value.trim()].filter(Boolean);
+  const matched=residents.find(r=>r.name===name);
+  s.name=name;s.room=matched?.room||s.room||'';
+  s.location=loc;s.types=types.join('、')||'皮膚異常';
+  s.methods=methods.join('、');s.drugs=drugs.join('、');
+  s.freq=document.getElementById('es-freq').value;
+  save();renderWounds();renderDaily();
+  closeModal('modal-edit-skin');
+}
+
+function deleteItem(id,type){
+  const list=type==='wound'?wounds:skinItems;
+  const item=list.find(x=>x.id===id);
+  if(!item)return;
+  const label=type==='wound'?`${item.name} 的「${item.location}」傷口`:` ${item.name} 的「${item.types}」皮膚異常`;
+  if(!confirm(`確認刪除${label}？\n⚠️ 所有換藥紀錄也會一併刪除！`))return;
+  if(type==='wound') wounds=wounds.filter(w=>w.id!==id);
+  else skinItems=skinItems.filter(s=>s.id!==id);
+  save();renderWounds();renderDaily();
+}
+function openAddWound(){
+  updateAllDatalist();
+  ['aw-name','aw-loc','aw-range','aw-cond-other','aw-method-other','aw-drug-other'].forEach(id=>document.getElementById(id).value='');
+  ['aw-cond-group','aw-method-group','aw-drug-group'].forEach(resetChips);
+  document.getElementById('aw-date').value=todayStr();
+  document.getElementById('modal-add-wound').style.display='flex';
+}
+
+function submitAddWound(){
+  const name=document.getElementById('aw-name').value.trim();
+  const loc=document.getElementById('aw-loc').value.trim();
+  if(!name||!loc)return alert('請填寫住民姓名和傷口位置');
+  const conds=[...getChips('aw-cond-group'),document.getElementById('aw-cond-other').value.trim()].filter(Boolean);
+  const methods=[...getChips('aw-method-group'),document.getElementById('aw-method-other').value.trim()].filter(Boolean);
+  const drugs=[...getChips('aw-drug-group'),document.getElementById('aw-drug-other').value.trim()].filter(Boolean);
+  const matched=residents.find(r=>r.name===name);
+  wounds.push({
+    id:uid(),name,room:matched?.room||'',
+    location:loc,range:document.getElementById('aw-range').value.trim(),
+    conditions:conds.join('、'),methods:methods.join('、'),drugs:drugs.join('、'),
+    openDate:document.getElementById('aw-date').value,
+    freq:document.getElementById('aw-freq').value,
+    status:'active',records:[],
+    operator:currentUser?.display||'',
+  });
+  save();renderWounds();renderDaily();
+  closeModal('modal-add-wound');
+}
+
+// ═══ Add Skin ════════════════════════════════════════════════════════════════
+function openAddSkin(){
+  updateAllDatalist();
+  ['sk-name','sk-loc','sk-type-other','sk-method-other','sk-drug-other'].forEach(id=>document.getElementById(id).value='');
+  ['sk-type-group','sk-method-group','sk-drug-group'].forEach(resetChips);
+  document.getElementById('sk-date').value=todayStr();
+  document.getElementById('modal-add-skin').style.display='flex';
+}
+
+function submitAddSkin(){
+  const name=document.getElementById('sk-name').value.trim();
+  const loc=document.getElementById('sk-loc').value.trim();
+  if(!name||!loc)return alert('請填寫住民姓名和部位');
+  const types=[...getChips('sk-type-group'),document.getElementById('sk-type-other').value.trim()].filter(Boolean);
+  const methods=[...getChips('sk-method-group'),document.getElementById('sk-method-other').value.trim()].filter(Boolean);
+  const drugs=[...getChips('sk-drug-group'),document.getElementById('sk-drug-other').value.trim()].filter(Boolean);
+  const matched=residents.find(r=>r.name===name);
+  skinItems.push({
+    id:uid(),name,room:matched?.room||'',
+    types:types.join('、')||'皮膚異常',location:loc,
+    methods:methods.join('、'),drugs:drugs.join('、'),
+    openDate:document.getElementById('sk-date').value,
+    freq:document.getElementById('sk-freq').value,
+    status:'active',records:[],
+    operator:currentUser?.display||'',
+  });
+  save();renderWounds();renderDaily();
+  closeModal('modal-add-skin');
+}
+
+// ═══ Dress Wound ═════════════════════════════════════════════════════════════
+let dressQtys={};
+
+function openDress(id){
+  currentItemId=id;currentItemType='wound';dressQtys={};
+  const w=wounds.find(x=>x.id===id);
+  document.getElementById('dress-chip').textContent=`${w.name} ・ 📍 ${w.location}${w.range?' ('+w.range+')':''}`;
+  // reset date to today
+  document.getElementById('d-date').value=todayStr();
+  // reset size
+  document.getElementById('d-size').value='3x3 cm';
+  document.getElementById('d-size-other').style.display='none';document.getElementById('d-size-other').value='';
+  // reset exudate
+  document.getElementById('d-ex-amount').value='無';document.getElementById('d-ex-amount-other').style.display='none';document.getElementById('d-ex-amount-other').value='';
+  document.getElementById('d-ex-color').value='—';document.getElementById('d-ex-color-other').style.display='none';document.getElementById('d-ex-color-other').value='';
+  document.getElementById('d-ex-nature').value='—';document.getElementById('d-ex-nature-other').style.display='none';document.getElementById('d-ex-nature-other').value='';
+  // reset appearance
+  document.getElementById('d-appearance').value='紅色（肉芽）';
+  document.getElementById('d-appearance-other').style.display='none';document.getElementById('d-appearance-other').value='';
+  document.getElementById('d-depth').value='無';
+  document.getElementById('d-note').value='';
+  const wPrices=prices.filter(p=>
+    p.name.includes('紗布')||p.name.includes('棉棒')||p.name.includes('Y紗')||
+    p.name.includes('傷口護理')||p.name.includes('膠帶')||p.name.includes('酒精'));
+  renderSupplyInputs('dress-supply',wPrices,dressQtys,'dress-cost',false);
+  // show last record hint
+  const hint=document.getElementById('dress-last-hint');
+  const lastRec=w.records.length>0?w.records[w.records.length-1]:null;
+  if(lastRec){
+    hint.style.display='flex';
+    const supSummary=lastRec.supplies?.map(s=>`${s.name}x${s.qty}`).join('、')||'無耗材';
+    document.getElementById('dress-last-text').textContent=`上次（${fmtDate(lastRec.date)}）：${lastRec.size} ・ ${lastRec.exudate||''} ・ ${supSummary}`;
+  } else { hint.style.display='none'; }
+  document.getElementById('modal-dress').style.display='flex';
+}
+
+function copyLastDress(){
+  const w=wounds.find(x=>x.id===currentItemId);
+  if(!w||!w.records.length)return;
+  const last=w.records[w.records.length-1];
+  // size
+  const sizeEl=document.getElementById('d-size');
+  const sizeOther=document.getElementById('d-size-other');
+  const sizeMatch=[...sizeEl.options].find(o=>o.value===last.size||o.text===last.size);
+  if(sizeMatch){sizeEl.value=sizeMatch.value;sizeOther.style.display='none';}
+  else{sizeEl.value='__other__';sizeOther.style.display='';sizeOther.value=last.size||'';}
+  // exudate - parse back (best effort)
+  document.getElementById('d-ex-amount').value='無';
+  document.getElementById('d-ex-color').value='—';
+  document.getElementById('d-ex-nature').value='—';
+  // appearance
+  const appEl=document.getElementById('d-appearance');
+  const appOther=document.getElementById('d-appearance-other');
+  const appMatch=[...appEl.options].find(o=>o.value===last.appearance||o.text===last.appearance);
+  if(appMatch){appEl.value=appMatch.value;appOther.style.display='none';}
+  else{appEl.value='__other__';appOther.style.display='';appOther.value=last.appearance||'';}
+  setSelectVal('d-depth',last.depth);
+  document.getElementById('d-note').value=last.note||'';
+  // supplies
+  dressQtys={};
+  if(last.supplies){
+    last.supplies.forEach(s=>{
+      dressQtys[s.priceId]=s.qty;
+      const el=document.getElementById('dress-supply-'+s.priceId);
+      if(el)el.value=s.qty;
+    });
+  }
+  updateCostDisplay(dressQtys,'dress-cost');
+}
+
+function submitDress(){
+  const w=wounds.find(x=>x.id===currentItemId);
+  let cost=0;
+  const detail=Object.entries(dressQtys).map(([id,qty])=>{
+    const p=priceById(id);const c=(p.price||0)*qty;cost+=c;
+    return{priceId:id,name:p.name,unit:p.unit,qty,cost:c};
+  });
+  // 組合傷口大小
+  const sizeVal=document.getElementById('d-size').value;
+  const size=sizeVal==='__other__'?document.getElementById('d-size-other').value.trim()||'自填':sizeVal;
+  // 組合分泌物
+  const exAmt=document.getElementById('d-ex-amount').value==='__other__'?document.getElementById('d-ex-amount-other').value.trim():document.getElementById('d-ex-amount').value;
+  const exCol=document.getElementById('d-ex-color').value==='__other__'?document.getElementById('d-ex-color-other').value.trim():document.getElementById('d-ex-color').value;
+  const exNat=document.getElementById('d-ex-nature').value==='__other__'?document.getElementById('d-ex-nature-other').value.trim():document.getElementById('d-ex-nature').value;
+  const exudate=[exAmt,exCol==='—'?'':exCol,exNat==='—'?'':exNat].filter(Boolean).join('・');
+  // 組合外觀
+  const appVal=document.getElementById('d-appearance').value;
+  const appearance=appVal==='__other__'?document.getElementById('d-appearance-other').value.trim()||'自填':appVal;
+  w.records.push({
+    id:uid(),
+    date:document.getElementById('d-date').value||todayStr(),
+    size,exudate,appearance,
+    depth:document.getElementById('d-depth').value,
+    supplies:detail,cost,
+    note:document.getElementById('d-note').value.trim(),
+    operator:currentUser?.display||'',
+  });
+  // sort records by date
+  w.records.sort((a,b)=>a.date.localeCompare(b.date));
+  save();renderDaily();renderWounds();
+  closeModal('modal-dress');
+}
+
+// ═══ Skin Dress ══════════════════════════════════════════════════════════════
+let skinDressQtys={};
+
+function openSkinDress(id){
+  currentItemId=id;currentItemType='skin';skinDressQtys={};
+  const s=skinItems.find(x=>x.id===id);
+  document.getElementById('skin-dress-chip').textContent=`${s.name} ・ ${s.types} ・ 📍 ${s.location}`;
+  document.getElementById('sd-range').value='';document.getElementById('sd-note').value='';
+  renderSupplyInputs('skin-supply',prices.filter(p=>!p.name.includes('傷口護理')&&!p.name.includes('Y紗')).slice(0,15),skinDressQtys,'skin-cost',true);
+  // 顯示上次紀錄提示
+  const hint=document.getElementById('skin-last-hint');
+  const lastRec=s.records.length>0?s.records[s.records.length-1]:null;
+  if(lastRec){
+    hint.style.display='flex';
+    const supSummary=lastRec.supplies?.map(x=>`${x.name}x${x.qty}`).join('、')||'無耗材';
+    document.getElementById('skin-last-text').textContent=`上次（${fmtDate(lastRec.date)}）：${lastRec.condition} ・ ${supSummary}`;
+  } else {
+    hint.style.display='none';
+  }
+  document.getElementById('modal-skin-dress').style.display='flex';
+}
+
+function copyLastSkin(){
+  const s=skinItems.find(x=>x.id===currentItemId);
+  if(!s||!s.records.length)return;
+  const last=s.records[s.records.length-1];
+  setSelectVal('sd-condition',last.condition);
+  document.getElementById('sd-range').value=last.range||'';
+  document.getElementById('sd-note').value=last.note||'';
+  skinDressQtys={};
+  if(last.supplies){
+    last.supplies.forEach(x=>{
+      skinDressQtys[x.priceId]=x.qty;
+      const el=document.getElementById('skin-supply-'+x.priceId);
+      if(el)el.value=x.qty;
+    });
+  }
+  updateCostDisplay(skinDressQtys,'skin-cost');
+}
+
+function submitSkinDress(){
+  const s=skinItems.find(x=>x.id===currentItemId);
+  let cost=0;
+  const detail=Object.entries(skinDressQtys).map(([id,qty])=>{
+    const p=priceById(id);const c=(p.price||0)*qty;cost+=c;
+    return{priceId:id,name:p.name,unit:p.unit,qty,cost:c};
+  });
+  s.records.push({
+    id:uid(),date:todayStr(),
+    condition:document.getElementById('sd-condition').value,
+    range:document.getElementById('sd-range').value.trim(),
+    supplies:detail,cost,
+    note:document.getElementById('sd-note').value.trim(),
+    operator:currentUser?.display||'',
+  });
+  save();renderDaily();renderWounds();
+  closeModal('modal-skin-dress');
+}
+
+// ═══ Supply Input Helper ═════════════════════════════════════════════════════
+function renderSupplyInputs(containerId,itemList,qtysObj,costId,isSkin){
+  document.getElementById(containerId).innerHTML=itemList.map(p=>`
+    <div class="supply-item">
+      <div class="si-name">${p.name}<span class="si-price"> ${p.price}元/${p.unit}${p.note?' '+p.note:''}</span></div>
+      <input class="si-qty" type="number" min="0" placeholder="0"
+        oninput="setQty('${p.id}',this.value,'${containerId}','${costId}')"
+        id="${containerId}-${p.id}">
+    </div>`).join('');
+  updateCostDisplay(qtysObj,costId);
+}
+function setQty(id,val,containerId,costId){
+  // determine which qty object
+  const qtysObj=containerId==='dress-supply'?dressQtys:containerId==='skin-supply'?skinDressQtys:supplyQtys;
+  const n=parseFloat(val)||0;
+  if(n>0)qtysObj[id]=n; else delete qtysObj[id];
+  updateCostDisplay(qtysObj,costId);
+}
+
+function updateCostDisplay(qtysObj,costId){
+  let total=0,items=[];
+  for(const[id,qty]of Object.entries(qtysObj)){
+    const p=priceById(id);const cost=(p.price||0)*qty;total+=cost;
+    items.push(`${p.name}x${qty}`);
+  }
+  const el=document.getElementById(costId);
+  if(el)el.textContent=`耗材費用：NT$${total.toFixed(1)}${items.length?' （'+items.join('、')+'）':''}`;
+}
+
+// ═══ Heal ════════════════════════════════════════════════════════════════════
+function openHeal(id,type){
+  currentItemId=id;currentItemType=type;
+  const list=type==='wound'?wounds:skinItems;
+  const w=list.find(x=>x.id===id);
+  document.getElementById('heal-msg').textContent=`確認將「${w.name}」的「${type==='wound'?w.location:w.types}」標記為已癒合？`;
+  document.getElementById('modal-heal').style.display='flex';
+}
+
+function submitHeal(){
+  const list=currentItemType==='wound'?wounds:skinItems;
+  const w=list.find(x=>x.id===currentItemId);
+  w.status='healed';w.healDate=todayStr();
+  w.healOperator=currentUser?.display||currentUser?.username||'';
+  save();renderWounds();renderDaily();
+  closeModal('modal-heal');
+}
+
+// ═══ Records ═════════════════════════════════════════════════════════════════
+function syncSizeOther(sel){
+  document.getElementById('d-size-other').style.display=sel.value==='__other__'?'':'none';
+}
+function syncAppearOther(sel){
+  document.getElementById('d-appearance-other').style.display=sel.value==='__other__'?'':'none';
+}
+function syncOther(selId,otherId){
+  const sel=document.getElementById(selId);
+  document.getElementById(otherId).style.display=sel.value==='__other__'?'':'none';
+}
+
+function deleteRecord(itemId, type, recId) {
+  if (currentUser?.role !== 'admin') { alert('僅管理員可刪除'); return; }
+  if (!confirm('確認刪除這筆紀錄？')) return;
+  const list = type === 'wound' ? wounds : skinItems;
+  const item = list.find(x => x.id === itemId);
+  if (!item) return;
+  item.records = item.records.filter(r => r.id !== recId);
+  save();
+  openRecords(itemId, type);
+}
+
+function openRecords(id, type) {
+  currentItemId = id; currentItemType = type;
+  const list = type === 'wound' ? wounds : skinItems;
+  const w = list.find(x => x.id === id);
+  const isAdmin = currentUser?.role === 'admin';
+
+  document.getElementById('rec-title').textContent = type === 'wound' ? '📋 傷口紀錄單' : '📋 皮膚異常紀錄單';
+  document.getElementById('rec-hdr').innerHTML = `
+    <span>住民：<strong>${w.name}</strong></span>
+    ${w.room ? `<span>床號：<strong>${w.room}</strong></span>` : ''}
+    <span>${type === 'wound' ? '部位' : '類型'}：<strong>${type === 'wound' ? w.location : w.types}</strong></span>
+    ${w.range ? `<span>範圍：<strong>${w.range}</strong></span>` : ''}
+    ${w.location && type === 'skin' ? `<span>部位：<strong>${w.location}</strong></span>` : ''}
+    ${w.conditions ? `<span>傷口狀況：<strong>${w.conditions}</strong></span>` : ''}
+    ${w.methods ? `<span>換藥方式：<strong>${w.methods}</strong></span>` : ''}
+    ${w.drugs ? `<span>藥物：<strong>${w.drugs}</strong></span>` : ''}
+    <span>建立日：<strong>${fmtFull(w.openDate)}</strong></span>
+    ${w.operator ? `<span>建立者：<strong style="color:var(--blue)">${w.operator}</strong></span>` : ''}
+    ${w.healDate ? `<span>癒合日：<strong>${fmtFull(w.healDate)}</strong></span>` : ''}
+    ${w.healOperator ? `<span>癒合登記：<strong style="color:var(--green)">${w.healOperator}</strong></span>` : ''}`;
+
+  const tbody = document.getElementById('rec-tbody');
+  if (w.records.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--text3);padding:16px">尚無紀錄</td></tr>';
+  } else {
+    tbody.innerHTML = w.records.map(r => `<tr>
+      <td style="white-space:nowrap">${fmtFull(r.date)}</td>
+      <td>${r.size || '—'}</td>
+      <td>${r.appearance || r.range || '—'}</td>
+      <td>${r.exudate || r.condition || '—'}</td>
+      <td>${r.depth || '—'}</td>
+      <td style="color:var(--blue);font-weight:600;white-space:nowrap">${r.operator || '—'}</td>
+      <td>${r.note || '—'}</td>
+      <td>${isAdmin ? `<button class="btn-sm red" data-rid="${r.id}" style="min-width:40px;padding:6px 10px">刪除</button>` : ''}</td>
+    </tr>`).join('');
+
+    // 逐一綁定刪除按鈕
+    if (isAdmin) {
+      tbody.querySelectorAll('button[data-rid]').forEach(btn => {
+        btn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          deleteRecord(id, type, this.dataset.rid);
+        });
+      });
+    }
+  }
+
+  document.getElementById('modal-rec').style.display = 'flex';
+}
+
+function deleteCurrentItem(){
+  if(currentUser?.role!=='admin')return alert('僅管理員可刪除');
+  if(!confirm('確認刪除此記錄及所有護理紀錄？'))return;
+  if(currentItemType==='wound') wounds=wounds.filter(w=>w.id!==currentItemId);
+  else skinItems=skinItems.filter(s=>s.id!==currentItemId);
+  save();renderWounds();renderDaily();
+  closeModal('modal-rec');
+}
+
+// ═══ Supply Page ═════════════════════════════════════════════════════════════
+let supplyQtys={};
+
+function renderSupplyPage(){
+  document.getElementById('sup-date').value=todayStr();
+  supplyQtys={};
+  updateAllDatalist();
+  filterSupply();
+  renderTodayLog();
+}
+
+function filterSupply(){
+  const q=document.getElementById('sup-search').value.trim();
+  const filtered=prices.filter(p=>!q||p.name.includes(q));
+  const wrap=document.getElementById('supply-list');
+  if(!filtered.length){wrap.innerHTML='<div class="empty">找不到耗材</div>';return;}
+  wrap.innerHTML=`<div style="border:1.5px solid var(--border);border-radius:10px;padding:4px 10px;background:white;max-height:320px;overflow-y:auto">
+    ${filtered.map(p=>`<div class="supply-item">
+      <div class="si-name">${p.name}<span class="si-price"> ${p.price}元/${p.unit}${p.note?' '+p.note:''}</span></div>
+      <input class="si-qty" type="number" min="0" placeholder="0" id="sq-${p.id}"
+        value="${supplyQtys[p.id]||''}"
+        oninput="setQty('${p.id}',this.value,'supply','sup-total-display')">
+    </div>`).join('')}
+  </div>`;
+  updateSupplyTotalDisplay();
+}
+
+function updateSupplyTotalDisplay(){
+  let total=0,items=[];
+  for(const[id,qty]of Object.entries(supplyQtys)){
+    const p=priceById(id);const cost=(p.price||0)*qty;total+=cost;
+    items.push(`${p.name}x${qty}=${cost.toFixed(1)}元`);
+  }
+  document.getElementById('sup-total').textContent=`NT$${total.toFixed(1)}`;
+  document.getElementById('sup-preview').textContent=items.join('・');
+}
+
+// override setQty for supply page
+const _setQty=window.setQty;
+window.setQty=function(id,val,containerId,costId){
+  if(containerId==='supply'){
+    const n=parseFloat(val)||0;
+    if(n>0)supplyQtys[id]=n; else delete supplyQtys[id];
+    updateSupplyTotalDisplay();
+  } else {
+    const qtysObj=containerId==='dress-supply'?dressQtys:skinDressQtys;
+    const n=parseFloat(val)||0;
+    if(n>0)qtysObj[id]=n; else delete qtysObj[id];
+    updateCostDisplay(qtysObj,costId);
+  }
+};
+
+function clearSupply(){supplyQtys={};filterSupply();}
+
+function submitSupply(){
+  const name=document.getElementById('sup-name').value.trim();
+  if(!name)return alert('請輸入住民姓名');
+  const items=Object.entries(supplyQtys);
+  if(!items.length)return alert('請輸入耗材數量');
+  const date=document.getElementById('sup-date').value;
+  let total=0;
+  const detail=items.map(([id,qty])=>{
+    const p=priceById(id);const cost=(p.price||0)*qty;total+=cost;
+    return{priceId:id,name:p.name,unit:p.unit,price:p.price,qty,cost};
+  });
+  const matched=residents.find(r=>r.name===name);
+  supplyLogs.push({id:uid(),name,room:matched?.room||'',date,items:detail,total,
+    operator:currentUser?.display||''});
+  save();clearSupply();renderTodayLog();
+  alert(`✓ 已登錄！${name} 合計 NT$${total.toFixed(1)}`);
+}
+
+function renderTodayLog(){
+  const today=todayStr();
+  const logs=supplyLogs.filter(l=>l&&l.date===today);
+  const el=document.getElementById('today-log');
+  if(!logs.length){el.innerHTML='<div class="empty">今日尚無耗材登錄</div>';return;}
+  el.innerHTML=logs.map(l=>`
+    <div class="log-card" style="flex-direction:column;align-items:stretch;gap:8px">
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <div>
+          <div class="c-name">${l.room?l.room+' ':''} ${l.name}</div>
+          <div class="c-sub" style="font-size:10px">${(l.items||[]).map(i=>`${i.name}x${i.qty}`).join('・')}</div>
+          <div class="c-sub" style="font-size:10px;color:var(--blue)">👤 ${l.operator||'—'} ・ ${l.date}</div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:4px;align-items:flex-end">
+          <div class="log-cost">NT$${(l.total||0).toFixed(1)}</div>
+          <div style="display:flex;gap:4px">
+            <button class="btn-sm gray" onclick="openEditSupply('${l.id}')">✏️ 編輯</button>
+            <button class="btn-sm red" onclick="deleteSupply('${l.id}')">🗑️ 刪除</button>
+          </div>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function deleteSupply(id){
+  const log=supplyLogs.find(l=>l.id===id);
+  if(!log)return;
+  if(!confirm(`確認刪除 ${log.name} 的耗材紀錄（${log.date}）？`))return;
+  supplyLogs=supplyLogs.filter(l=>l.id!==id);
+  save();renderTodayLog();
+}
+
+function openEditSupply(id){
+  const log=supplyLogs.find(l=>l.id===id);
+  if(!log)return;
+  currentItemId=id;
+  // 帶入住民姓名和日期
+  document.getElementById('sup-name').value=log.name||'';
+  document.getElementById('sup-date').value=log.date||todayStr();
+  // 帶入耗材數量
+  supplyQtys={};
+  (log.items||[]).forEach(item=>{
+    if(item.priceId){
+      supplyQtys[item.priceId]=item.qty;
+    }
+  });
+  filterSupply();
+  // 捲動到耗材登錄區
+  document.getElementById('tab-supply').scrollTo(0,0);
+  // 把確認按鈕改成「更新」模式
+  const btn=document.querySelector('#tab-supply .btn-p:last-child');
+  if(btn){btn.textContent='✓ 更新登錄';btn.onclick=()=>submitEditSupply(id);}
+  alert('已帶入資料，修改後點「✓ 更新登錄」儲存');
+}
+
+function submitEditSupply(id){
+  const name=document.getElementById('sup-name').value.trim();
+  if(!name)return alert('請輸入住民姓名');
+  const items=Object.entries(supplyQtys);
+  if(!items.length)return alert('請輸入耗材數量');
+  const date=document.getElementById('sup-date').value;
+  let total=0;
+  const detail=items.map(([pid,qty])=>{
+    const p=priceById(pid);const cost=(p.price||0)*qty;total+=cost;
+    return{priceId:pid,name:p.name,unit:p.unit,price:p.price,qty,cost};
+  });
+  const matched=residents.find(r=>r.name===name);
+  const idx=supplyLogs.findIndex(l=>l.id===id);
+  if(idx>=0){
+    supplyLogs[idx]={...supplyLogs[idx],name,room:matched?.room||'',date,items:detail,total,
+      operator:currentUser?.display||''};
+  }
+  save();clearSupply();renderTodayLog();
+  // 還原按鈕
+  const btn=document.querySelector('#tab-supply .btn-p:last-child');
+  if(btn){btn.textContent='✓ 確認登錄';btn.onclick=submitSupply;}
+  alert(`✓ 已更新！${name} 合計 NT$${total.toFixed(1)}`);
+}
+
+// ═══ Report ══════════════════════════════════════════════════════════════════
+function initReport(){
+  const now=new Date(),y=now.getFullYear(),m=now.getMonth();
+  if(!document.getElementById('rep-from').value){
+    document.getElementById('rep-from').value=new Date(y,m,1).toISOString().slice(0,10);
+    document.getElementById('rep-to').value=new Date(y,m+1,0).toISOString().slice(0,10);
+  }
+  updateAllDatalist();renderReport();
+}
+
+function renderReport(){
+  const from=document.getElementById('rep-from').value;
+  const to=document.getElementById('rep-to').value;
+  const nf=document.getElementById('rep-select').value.trim();
+
+  const wRecs=wounds.flatMap(w=>w.records
+    .filter(r=>r.date>=from&&r.date<=to&&(!nf||w.name.includes(nf)))
+    .map(r=>({...r,wName:w.name,wRoom:w.room||'',wLoc:w.location,wType:'傷口'})));
+  const sRecs=skinItems.flatMap(s=>s.records
+    .filter(r=>r.date>=from&&r.date<=to&&(!nf||s.name.includes(nf)))
+    .map(r=>({...r,wName:s.name,wRoom:s.room||'',wLoc:s.types,wType:'皮膚'})));
+  const allRecs=[...wRecs,...sRecs];
+  const sLogs=supplyLogs.filter(l=>l.date>=from&&l.date<=to&&(!nf||l.name.includes(nf)));
+
+  document.getElementById('rep-w').textContent=allRecs.length;
+  document.getElementById('rep-s').textContent=sLogs.reduce((s,l)=>s+l.items.length,0);
+  const wTotal=allRecs.reduce((s,r)=>s+r.cost,0);
+  const sTotal=sLogs.reduce((s,l)=>s+l.total,0);
+  document.getElementById('rep-t').textContent='NT$'+(wTotal+sTotal).toFixed(1);
+
+  const names=new Set([...allRecs.map(r=>r.wName),...sLogs.map(l=>l.name)]);
+  const rows=[...names].map(name=>{
+    const rw=allRecs.filter(r=>r.wName===name);
+    const rs=sLogs.filter(l=>l.name===name);
+    const room=rw[0]?.wRoom||rs[0]?.room||residents.find(r=>r.name===name)?.room||'';
+    const wCost=rw.reduce((s,r)=>s+r.cost,0);
+    const sCost=rs.reduce((s,l)=>s+l.total,0);
+    return{name,room,wCount:rw.length,wCost,sCost,total:wCost+sCost};
+  }).sort((a,b)=>a.room.localeCompare(b.room,'zh-TW'));
+
+  document.getElementById('rep-res').innerHTML=rows.length===0
+    ?'<tr><td colspan="5" style="text-align:center;color:var(--text3);padding:16px">無資料</td></tr>'
+    :rows.map(r=>`<tr><td>${r.room?r.room+' ':''} ${r.name}</td><td>${r.wCount}</td><td>NT$${r.wCost.toFixed(1)}</td><td>NT$${r.sCost.toFixed(1)}</td><td><strong>NT$${r.total.toFixed(1)}</strong></td></tr>`).join('');
+  document.getElementById('tf-w').textContent=rows.reduce((s,r)=>s+r.wCount,0);
+  document.getElementById('tf-wc').textContent='NT$'+rows.reduce((s,r)=>s+r.wCost,0).toFixed(1);
+  document.getElementById('tf-sc').textContent='NT$'+rows.reduce((s,r)=>s+r.sCost,0).toFixed(1);
+  document.getElementById('tf-t').textContent='NT$'+rows.reduce((s,r)=>s+r.total,0).toFixed(1);
+
+  const sm={};
+  sLogs.forEach(l=>l.items.forEach(i=>{
+    if(!sm[i.name])sm[i.name]={name:i.name,unit:i.unit,price:i.price,qty:0,cost:0};
+    sm[i.name].qty+=i.qty;sm[i.name].cost+=i.cost;
+  }));
+  document.getElementById('rep-sup').innerHTML=Object.values(sm).sort((a,b)=>b.cost-a.cost)
+    .map(s=>`<tr><td>${s.name}</td><td>${s.unit}</td><td>${s.qty}</td><td>NT$${s.price}</td><td>NT$${s.cost.toFixed(1)}</td></tr>`).join('')
+    ||'<tr><td colspan="5" style="text-align:center;color:var(--text3);padding:16px">無資料</td></tr>';
+
+  document.getElementById('rep-detail').innerHTML=allRecs.sort((a,b)=>a.date.localeCompare(b.date))
+    .map(r=>`<tr><td>${fmtDate(r.date)}</td><td>${r.wRoom} ${r.wName}</td><td>${r.wType}</td><td>${r.wLoc}</td><td>${r.size||r.condition||'—'}</td><td style="color:var(--blue);font-weight:600">${r.operator||'—'}</td><td>NT$${r.cost.toFixed(1)}</td></tr>`).join('')
+    ||'<tr><td colspan="7" style="text-align:center;color:var(--text3);padding:16px">無資料</td></tr>';
+
+  // 耗材登錄明細（按日期排序，顯示每筆日期）
+  const supplyDetail=sLogs.sort((a,b)=>a.date.localeCompare(b.date));
+  document.getElementById('rep-supply-detail').innerHTML=supplyDetail.length===0
+    ?'<tr><td colspan="6" style="text-align:center;color:var(--text3);padding:16px">無資料</td></tr>'
+    :supplyDetail.map(l=>`<tr>
+        <td style="white-space:nowrap">${fmtFull(l.date)}</td>
+        <td>${l.room||'—'}</td>
+        <td>${l.name}</td>
+        <td style="font-size:11px">${(l.items||[]).map(i=>`${i.name}×${i.qty}`).join('、')}</td>
+        <td style="color:var(--blue);font-weight:600">${l.operator||'—'}</td>
+        <td style="font-weight:700">NT$${(l.total||0).toFixed(1)}</td>
+      </tr>`).join('');
+}
+
+// ── 取得目前報表資料 ──────────────────────────────────────────────────────────
+function getReportData(){
+  const from=document.getElementById('rep-from').value;
+  const to=document.getElementById('rep-to').value;
+  const nf=document.getElementById('rep-select').value.trim();
+  const wRecs=wounds.flatMap(w=>w.records
+    .filter(r=>r.date>=from&&r.date<=to&&(!nf||w.name.includes(nf)))
+    .map(r=>({...r,wName:w.name,wRoom:w.room||'',wLoc:w.location,wType:'傷口'})));
+  const sRecs=skinItems.flatMap(s=>s.records
+    .filter(r=>r.date>=from&&r.date<=to&&(!nf||s.name.includes(nf)))
+    .map(r=>({...r,wName:s.name,wRoom:s.room||'',wLoc:s.types,wType:'皮膚'})));
+  const allRecs=[...wRecs,...sRecs].sort((a,b)=>a.date.localeCompare(b.date));
+  const sLogs=supplyLogs.filter(l=>l.date>=from&&l.date<=to&&(!nf||l.name.includes(nf)));
+  const names=new Set([...allRecs.map(r=>r.wName),...sLogs.map(l=>l.name)]);
+  const rows=[...names].map(name=>{
+    const rw=allRecs.filter(r=>r.wName===name);
+    const rs=sLogs.filter(l=>l.name===name);
+    const room=rw[0]?.wRoom||rs[0]?.room||residents.find(r=>r.name===name)?.room||'';
+    const wCost=rw.reduce((s,r)=>s+r.cost,0);
+    const sCost=rs.reduce((s,l)=>s+l.total,0);
+    return{name,room,wCount:rw.length,wCost,sCost,total:wCost+sCost};
+  }).sort((a,b)=>a.room.localeCompare(b.room,'zh-TW'));
+  const sm={};
+  sLogs.forEach(l=>l.items.forEach(i=>{
+    if(!sm[i.name])sm[i.name]={name:i.name,unit:i.unit,price:i.price,qty:0,cost:0};
+    sm[i.name].qty+=i.qty;sm[i.name].cost+=i.cost;
+  }));
+  return{from,to,nf,allRecs,sLogs,rows,supplyRank:Object.values(sm).sort((a,b)=>b.cost-a.cost)};
+}
+
+function downloadReportExcel(){
+  const {from,to,nf,allRecs,sLogs,rows,supplyRank}=getReportData();
+  const title='仁義護理之家 耗材統計報表';
+  const period=`期間：${from} ～ ${to}${nf?' 住民：'+nf:''}`;
+  const csvRows=[
+    [title],[period],[],
+    ['【各住民費用明細】'],
+    ['床號','住民','換藥次數','換藥費','耗材費','合計'],
+    ...rows.map(r=>[r.room,r.name,r.wCount,'NT$'+r.wCost.toFixed(1),'NT$'+r.sCost.toFixed(1),'NT$'+r.total.toFixed(1)]),
+    ['','合計',rows.reduce((s,r)=>s+r.wCount,0),'NT$'+rows.reduce((s,r)=>s+r.wCost,0).toFixed(1),'NT$'+rows.reduce((s,r)=>s+r.sCost,0).toFixed(1),'NT$'+rows.reduce((s,r)=>s+r.total,0).toFixed(1)],
+    [],
+    ['【耗材用量】'],
+    ['耗材名稱','單位','數量','單價','費用'],
+    ...supplyRank.map(s=>[s.name,s.unit,s.qty,'NT$'+s.price,'NT$'+s.cost.toFixed(1)]),
+    [],
+    ['【換藥明細】'],
+    ['日期','住民','類型','部位','大小/狀況','執行者','費用'],
+    ...allRecs.map(r=>[fmtFull(r.date),r.wRoom+' '+r.wName,r.wType,r.wLoc,r.size||r.condition||'',r.operator||'','NT$'+r.cost.toFixed(1)]),
+    [],
+    ['【耗材登錄明細】'],
+    ['日期','床號','住民','耗材內容','執行者','費用'],
+    ...[...sLogs].sort((a,b)=>a.date.localeCompare(b.date)).map(l=>[
+      fmtFull(l.date),l.room||'',l.name,
+      (l.items||[]).map(i=>i.name+'×'+i.qty).join('、'),
+      l.operator||'','NT$'+(l.total||0).toFixed(1)
+    ]),
+  ];
+  const csv='\uFEFF'+csvRows.map(r=>r.map(c=>'"'+String(c==null?'':c).replace(/"/g,'""')+'"').join(',')).join('\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+  a.download='仁義護理之家_統計報表_'+from+'_'+to+'.csv';
+  document.body.appendChild(a);a.click();
+  setTimeout(()=>{document.body.removeChild(a);URL.revokeObjectURL(a.href);},1000);
+}
+
+function downloadReportPDF(){
+  const {from,to,nf,allRecs,sLogs,rows,supplyRank}=getReportData();
+  const wTotal=allRecs.reduce((s,r)=>s+r.cost,0);
+  const sTotal=sLogs.reduce((s,l)=>s+l.total,0);
+
+  let html='<!DOCTYPE html><html lang="zh-TW"><head><meta charset="UTF-8">'
+    +'<title>仁義護理之家 統計報表</title>'
+    +'<style>'
+    +'*{box-sizing:border-box;margin:0;padding:0}'
+    +'body{font-family:Arial,sans-serif;font-size:12px;color:#1a2332;padding:20px;max-width:960px;margin:0 auto}'
+    +'.print-btn{background:#1a5276;color:white;border:none;border-radius:6px;padding:8px 20px;font-size:13px;cursor:pointer;margin-bottom:14px}'
+    +'.hdr{border-bottom:2px solid #1a5276;padding-bottom:8px;margin-bottom:14px}'
+    +'h1{font-size:16px;font-weight:700;color:#1a5276}'
+    +'.sub{font-size:11px;color:#555;margin-top:3px}'
+    +'h2{font-size:12px;font-weight:700;background:#ebf5fb;color:#1a5276;padding:5px 10px;border-radius:5px;margin:14px 0 6px}'
+    +'.stat{display:flex;gap:16px;margin-bottom:12px}'
+    +'.stat-box{background:#f4f7fa;border-radius:8px;padding:10px 16px;text-align:center;min-width:100px}'
+    +'.stat-n{font-size:18px;font-weight:700}'
+    +'.stat-l{font-size:10px;color:#666;margin-top:2px}'
+    +'table{width:100%;border-collapse:collapse;font-size:11px;margin-bottom:10px}'
+    +'th{background:#eef2f7;padding:6px 7px;border:1px solid #ccc;font-weight:700;text-align:left;white-space:nowrap}'
+    +'td{padding:5px 7px;border:1px solid #ddd}'
+    +'tr:nth-child(even) td{background:#f9f9f9}'
+    +'tfoot td{background:#eef2f7;font-weight:700}'
+    +'@media print{.print-btn{display:none}body{padding:6px}}'
+    +'</style></head><body>'
+    +'<button class="print-btn" onclick="window.print()">🖨️ 列印 / 另存 PDF</button>'
+    +'<div class="hdr"><h1>仁義護理之家 耗材統計報表</h1>'
+    +'<div class="sub">期間：<strong>'+from+' ～ '+to+'</strong>'+(nf?' ・ 住民：<strong>'+nf+'</strong>':'')+'　列印：'+fmtFull(todayStr())+'</div></div>'
+    +'<div class="stat">'
+    +'<div class="stat-box"><div class="stat-n">'+allRecs.length+'</div><div class="stat-l">換藥次數</div></div>'
+    +'<div class="stat-box"><div class="stat-n">'+sLogs.reduce((s,l)=>s+l.items.length,0)+'</div><div class="stat-l">耗材筆數</div></div>'
+    +'<div class="stat-box"><div class="stat-n">NT$'+(wTotal+sTotal).toFixed(1)+'</div><div class="stat-l">總費用</div></div>'
+    +'</div>'
+    +'<h2>各住民費用明細</h2>'
+    +'<table><thead><tr><th>床號</th><th>住民</th><th>換藥次</th><th>換藥費</th><th>耗材費</th><th>合計</th></tr></thead><tbody>'
+    +rows.map(r=>'<tr><td>'+r.room+'</td><td>'+r.name+'</td><td>'+r.wCount+'</td><td>NT$'+r.wCost.toFixed(1)+'</td><td>NT$'+r.sCost.toFixed(1)+'</td><td><strong>NT$'+r.total.toFixed(1)+'</strong></td></tr>').join('')
+    +'</tbody><tfoot><tr><td colspan="2">合計</td><td>'+rows.reduce((s,r)=>s+r.wCount,0)+'</td><td>NT$'+rows.reduce((s,r)=>s+r.wCost,0).toFixed(1)+'</td><td>NT$'+rows.reduce((s,r)=>s+r.sCost,0).toFixed(1)+'</td><td>NT$'+rows.reduce((s,r)=>s+r.total,0).toFixed(1)+'</td></tr></tfoot></table>'
+    +'<h2>耗材用量</h2>'
+    +'<table><thead><tr><th>耗材名稱</th><th>單位</th><th>數量</th><th>單價</th><th>費用</th></tr></thead><tbody>'
+    +supplyRank.map(s=>'<tr><td>'+s.name+'</td><td>'+s.unit+'</td><td>'+s.qty+'</td><td>NT$'+s.price+'</td><td>NT$'+s.cost.toFixed(1)+'</td></tr>').join('')
+    +'</tbody></table>'
+    +'<h2>換藥明細</h2>'
+    +'<table><thead><tr><th>日期</th><th>住民</th><th>類型</th><th>部位</th><th>大小/狀況</th><th>執行者</th><th>費用</th></tr></thead><tbody>'
+    +allRecs.map(r=>'<tr><td style="white-space:nowrap">'+fmtFull(r.date)+'</td><td>'+r.wRoom+' '+r.wName+'</td><td>'+r.wType+'</td><td>'+r.wLoc+'</td><td>'+(r.size||r.condition||'—')+'</td><td>'+(r.operator||'—')+'</td><td>NT$'+r.cost.toFixed(1)+'</td></tr>').join('')
+    +'</tbody></table>'
+    +'<h2>耗材登錄明細</h2>'
+    +'<table><thead><tr><th>日期</th><th>床號</th><th>住民</th><th>耗材內容</th><th>執行者</th><th>費用</th></tr></thead><tbody>'
+    +[...sLogs].sort((a,b)=>a.date.localeCompare(b.date)).map(l=>
+      '<tr><td style="white-space:nowrap">'+fmtFull(l.date)+'</td>'
+      +'<td>'+(l.room||'—')+'</td>'
+      +'<td>'+l.name+'</td>'
+      +'<td style="font-size:10px">'+(l.items||[]).map(i=>i.name+'×'+i.qty).join('、')+'</td>'
+      +'<td>'+(l.operator||'—')+'</td>'
+      +'<td>NT$'+(l.total||0).toFixed(1)+'</td></tr>'
+    ).join('')
+    +'</tbody></table></body></html>';
+
+  let iframe=document.getElementById('print-iframe');
+  if(!iframe){
+    iframe=document.createElement('iframe');
+    iframe.id='print-iframe';
+    iframe.style.cssText='position:fixed;top:-9999px;left:-9999px;width:1px;height:1px;border:none';
+    document.body.appendChild(iframe);
+  }
+  const doc=iframe.contentDocument||iframe.contentWindow.document;
+  doc.open();doc.write(html);doc.close();
+  setTimeout(()=>{iframe.contentWindow.focus();iframe.contentWindow.print();},400);
+}
+
+// ═══ Settings ════════════════════════════════════════════════════════════════
+function sortResidents(){
+  residents.sort((a,b)=>{
+    const parse=s=>{const m=s.match(/^(\d+)([A-Za-z]*)$/);return m?[parseInt(m[1]),m[2]]:[9999,s];};
+    const [an,aa]=parse(a.room);
+    const [bn,ba]=parse(b.room);
+    return an!==bn?an-bn:aa.localeCompare(ba);
+  });
+}
+
+// ── 拖曳排序邏輯 ──────────────────────────────────────────────────────────────
+let dragSrc=null;
+
+function initAcctDrag(){
+  let dragSrcAcct=null;
+  document.querySelectorAll('.acct-drag').forEach(item=>{
+    item.addEventListener('dragstart',e=>{dragSrcAcct=item;item.style.opacity='0.4';e.dataTransfer.effectAllowed='move';});
+    item.addEventListener('dragend',()=>{item.style.opacity='1';document.querySelectorAll('.acct-drag').forEach(i=>i.classList.remove('drag-over'));});
+    item.addEventListener('dragover',e=>{e.preventDefault();if(item!==dragSrcAcct)item.classList.add('drag-over');});
+    item.addEventListener('dragleave',()=>item.classList.remove('drag-over'));
+    item.addEventListener('drop',e=>{
+      e.preventDefault();if(item===dragSrcAcct)return;
+      item.classList.remove('drag-over');
+      const from=parseInt(dragSrcAcct.dataset.idx);
+      const to=parseInt(item.dataset.idx);
+      const moved=accounts.splice(from,1)[0];
+      accounts.splice(to,0,moved);
+      saveAccounts();renderSettings();
+    });
+    // 手機觸控
+    let touchEl=null;
+    item.addEventListener('touchstart',e=>{dragSrcAcct=item;item.style.opacity='0.5';},{passive:true});
+    item.addEventListener('touchmove',e=>{
+      e.preventDefault();
+      const t=e.touches[0];
+      const el=document.elementFromPoint(t.clientX,t.clientY)?.closest('.acct-drag');
+      document.querySelectorAll('.acct-drag').forEach(i=>i.classList.remove('drag-over'));
+      if(el&&el!==dragSrcAcct){el.classList.add('drag-over');touchEl=el;}else touchEl=null;
+    },{passive:false});
+    item.addEventListener('touchend',()=>{
+      item.style.opacity='1';
+      document.querySelectorAll('.acct-drag').forEach(i=>i.classList.remove('drag-over'));
+      if(touchEl){
+        const from=parseInt(dragSrcAcct.dataset.idx);
+        const to=parseInt(touchEl.dataset.idx);
+        const moved=accounts.splice(from,1)[0];
+        accounts.splice(to,0,moved);
+        saveAccounts();renderSettings();
+      }
+      dragSrcAcct=null;touchEl=null;
+    });
+  });
+}
+
+function initPriceDrag(){
+  const items=document.querySelectorAll('#price-ui .drag-item');
+  items.forEach(item=>{
+    // 電腦滑鼠
+    item.addEventListener('dragstart',e=>{
+      dragSrc=item;
+      item.style.opacity='0.4';
+      e.dataTransfer.effectAllowed='move';
+    });
+    item.addEventListener('dragend',e=>{
+      item.style.opacity='1';
+      document.querySelectorAll('#price-ui .drag-item').forEach(i=>i.classList.remove('drag-over'));
+    });
+    item.addEventListener('dragover',e=>{
+      e.preventDefault();
+      e.dataTransfer.dropEffect='move';
+      if(item!==dragSrc) item.classList.add('drag-over');
+    });
+    item.addEventListener('dragleave',()=>item.classList.remove('drag-over'));
+    item.addEventListener('drop',e=>{
+      e.preventDefault();
+      if(item===dragSrc)return;
+      item.classList.remove('drag-over');
+      const fromIdx=parseInt(dragSrc.dataset.idx);
+      const toIdx=parseInt(item.dataset.idx);
+      const moved=prices.splice(fromIdx,1)[0];
+      prices.splice(toIdx,0,moved);
+      save();renderSettings();
+    });
+
+    // 手機觸控
+    let touchStartY=0,touchEl=null;
+    item.addEventListener('touchstart',e=>{
+      touchStartY=e.touches[0].clientY;
+      dragSrc=item;
+      item.style.opacity='0.5';
+    },{passive:true});
+    item.addEventListener('touchmove',e=>{
+      e.preventDefault();
+      const touch=e.touches[0];
+      const el=document.elementFromPoint(touch.clientX,touch.clientY);
+      const target=el?.closest('.drag-item');
+      document.querySelectorAll('#price-ui .drag-item').forEach(i=>i.classList.remove('drag-over'));
+      if(target&&target!==dragSrc){target.classList.add('drag-over');touchEl=target;}
+      else touchEl=null;
+    },{passive:false});
+    item.addEventListener('touchend',e=>{
+      item.style.opacity='1';
+      document.querySelectorAll('#price-ui .drag-item').forEach(i=>i.classList.remove('drag-over'));
+      if(touchEl){
+        const fromIdx=parseInt(dragSrc.dataset.idx);
+        const toIdx=parseInt(touchEl.dataset.idx);
+        const moved=prices.splice(fromIdx,1)[0];
+        prices.splice(toIdx,0,moved);
+        save();renderSettings();
+      }
+      dragSrc=null;touchEl=null;
+    });
+  });
+}
+
+function getRoleLabel(role){
+  return role==='admin'?'管理員':role==='clerk'?'行政人員':'護理人員';
+}
+
+function moveAcctUp(idx){if(idx===0)return;[accounts[idx-1],accounts[idx]]=[accounts[idx],accounts[idx-1]];saveAccounts();renderSettings();}
+function moveAcctDown(idx){if(idx>=accounts.length-1)return;[accounts[idx],accounts[idx+1]]=[accounts[idx+1],accounts[idx]];saveAccounts();renderSettings();}
+
+function openEditAccount(username){
+  const a=accounts.find(x=>x.username===username);if(!a)return;
+  document.getElementById('edit-au').value=a.username;
+  document.getElementById('edit-aname').value=a.display||'';
+  document.getElementById('edit-ap').value='';
+  setSelectVal('edit-ar',a.role);
+  document.getElementById('modal-edit-acct').style.display='flex';
+}
+function submitEditAccount(){
+  const username=document.getElementById('edit-au').value;
+  const a=accounts.find(x=>x.username===username);if(!a)return;
+  const newName=document.getElementById('edit-aname').value.trim();
+  const newPw=document.getElementById('edit-ap').value.trim();
+  const newRole=document.getElementById('edit-ar').value;
+  if(!newName)return alert('請填寫姓名');
+  a.display=newName;a.role=newRole;
+  if(newPw)a.password=newPw;
+  // 如果是目前登入的帳號，更新 session
+  if(currentUser&&currentUser.username===username){
+    currentUser={...currentUser,...a};
+    sessionStorage.setItem('rj_session',JSON.stringify(currentUser));
+    const roleText=getRoleLabel(currentUser.role);
+    document.getElementById('user-label').textContent=`${roleText} ${currentUser.display||currentUser.username}`;
+  }
+  saveAccounts();closeModal('modal-edit-acct');renderSettings();
+}
+
+function renderSettings(){
+  document.getElementById('acct-ui').innerHTML=`
+    <div style="font-size:11px;color:var(--text3);margin-bottom:6px">☰ 拖曳可調整順序</div>`+
+    accounts.map((a,idx)=>`
+    <div class="drag-item acct-drag" data-idx="${idx}" draggable="true"
+      style="display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:12px;
+             background:white;border:1.5px solid var(--border);border-radius:8px;padding:8px 10px;
+             user-select:none;-webkit-user-select:none">
+      <span style="color:#bbb;font-size:15px;cursor:grab;flex-shrink:0;touch-action:none">☰</span>
+      <span style="background:var(--blue-light);border-radius:5px;padding:2px 7px;color:var(--blue);font-weight:600;font-size:10px;white-space:nowrap">${a.username}</span>
+      <div style="flex:1;min-width:0">
+        <div style="font-weight:700;font-size:12px">${a.display||a.username}</div>
+        <div style="font-size:10px;color:var(--text2)">${getRoleLabel(a.role)}</div>
+      </div>
+      <button class="btn-sm blue" onclick="openEditAccount('${a.username}')" style="font-size:10px;padding:3px 7px">編輯</button>
+      ${accounts.length>1?`<button onclick="removeAccount('${a.username}')" style="background:none;border:none;color:var(--red);font-size:15px;padding:0 3px">✕</button>`:''}
+    </div>`).join('');
+
+  // 帳號拖曳
+  initAcctDrag();
+
+  sortResidents(); save();
+  document.getElementById('res-ui').innerHTML=residents.map(r=>`
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:7px;font-size:13px">
+      <span style="background:var(--blue-light);border-radius:5px;padding:2px 8px;color:var(--blue);font-weight:600;min-width:50px;text-align:center">${r.room}</span>
+      <span style="flex:1">${r.name}</span>
+      <button onclick="removeResident('${r.id}')" style="background:none;border:none;color:var(--red);font-size:15px;padding:0 4px">✕</button>
+    </div>`).join('');
+
+  // 耗材拖曳排序
+  document.getElementById('price-ui').innerHTML=`
+    <div style="font-size:11px;color:var(--text3);margin-bottom:8px;display:flex;align-items:center;gap:5px">
+      <span>☰</span><span>左側圖示可拖曳調整順序（手機長按拖動）</span>
+    </div>`+
+    prices.map((p,idx)=>`
+    <div class="drag-item" data-idx="${idx}" draggable="true"
+      style="display:flex;align-items:center;gap:6px;margin-bottom:5px;font-size:12px;
+             background:white;border:1.5px solid var(--border);border-radius:8px;padding:7px 10px;
+             transition:background .15s;user-select:none;-webkit-user-select:none">
+      <span style="color:#bbb;font-size:16px;cursor:grab;flex-shrink:0;touch-action:none">☰</span>
+      <span style="flex:1;color:var(--text)">${p.name}</span>
+      <span style="color:var(--text2);min-width:22px;font-size:11px">${p.unit}</span>
+      <input style="width:58px;border:1.5px solid var(--border);border-radius:5px;padding:4px 6px;font-size:12px;text-align:right"
+        type="number" value="${p.price}" step="0.1" onchange="updatePrice('${p.id}',this.value)">
+      <span style="color:var(--text3);font-size:11px">元</span>
+      <button onclick="removePrice('${p.id}')" style="background:none;border:none;color:var(--red);font-size:14px;flex-shrink:0;padding:0 2px">✕</button>
+    </div>`).join('');
+
+  // 加入拖曳樣式
+  if(!document.getElementById('drag-style')){
+    const s=document.createElement('style');
+    s.id='drag-style';
+    s.textContent='.drag-item.drag-over{background:var(--blue-light)!important;border-color:var(--blue2)!important;}';
+    document.head.appendChild(s);
+  }
+
+  initPriceDrag();
+}
+
+function addAccount(){
+  const u=document.getElementById('new-au').value.trim();
+  const p=document.getElementById('new-ap').value.trim();
+  const aname=document.getElementById('new-aname').value.trim();
+  const r=document.getElementById('new-ar').value;
+  if(!u||!p)return alert('請填寫帳號和密碼');
+  if(!aname)return alert('請填寫姓名');
+  if(accounts.find(a=>a.username===u))return alert('此帳號已存在');
+  accounts.push({username:u,password:p,role:r,display:aname});
+  saveAccounts();
+  document.getElementById('new-au').value='';
+  document.getElementById('new-ap').value='';
+  document.getElementById('new-aname').value='';
+  renderSettings();
+}
+function removeAccount(username){
+  if(username===currentUser.username)return alert('無法刪除目前登入的帳號');
+  if(!confirm('確認刪除？'))return;
+  accounts=accounts.filter(a=>a.username!==username);
+  saveAccounts();renderSettings();
+}
+function addResident(){
+  const room=document.getElementById('new-room').value.trim();
+  const name=document.getElementById('new-rname').value.trim();
+  if(!room||!name)return alert('請填寫床號和姓名');
+  residents.push({id:'r_'+uid(),room,name});
+  document.getElementById('new-room').value='';document.getElementById('new-rname').value='';
+  sortResidents();
+  save();updateAllDatalist();renderSettings();
+}
+function removeResident(id){
+  if(!confirm('確認刪除？'))return;
+  residents=residents.filter(r=>r.id!==id);
+  save();updateAllDatalist();renderSettings();
+}
+function updatePrice(id,val){
+  const p=prices.find(x=>x.id===id);if(p)p.price=parseFloat(val)||0;save();
+}
+function removePrice(id){
+  prices=prices.filter(p=>p.id!==id);save();renderSettings();
+}
+function addPriceItem(){
+  const name=document.getElementById('new-item').value.trim();
+  const unit=document.getElementById('new-unit').value.trim();
+  const price=parseFloat(document.getElementById('new-price').value)||0;
+  if(!name||!unit)return alert('請填寫名稱和單位');
+  prices.push({id:'p_'+uid(),name,unit,price,note:''});
+  ['new-item','new-unit','new-price'].forEach(id=>document.getElementById(id).value='');
+  save();renderSettings();
+}
+function clearSupplyLogs(){
+  if(!confirm('確認清除所有耗材紀錄？'))return;
+  supplyLogs=[];save();alert('已清除');
+}
+function clearAll(){
+  if(!confirm('⚠️ 確認清除所有換藥和耗材紀錄？'))return;
+  wounds=[];skinItems=[];supplyLogs=[];save();alert('已清除');
+}
+
+function closeModal(id){document.getElementById(id).style.display='none';}
+
+function setSelectVal(id,val){
+  const el=document.getElementById(id);
+  if(!el||!val)return;
+  for(const opt of el.options){if(opt.value===val||opt.text===val){el.value=opt.value;break;}}
+}
+
+// ═══ Init ════════════════════════════════════════════════════════════════════
+window.onload=async()=>{
+  loadAccounts();
+  loadData();
+  // 確保預設帳號一定存在
+  DEFAULT_ACCOUNTS.forEach(da=>{
+    if(!accounts.find(a=>a.username===da.username))accounts.push(da);
+  });
+  // 嘗試從 Firebase 拉最新帳號（3秒 timeout）
+  try{
+    const snap=await Promise.race([
+      db.ref('/accounts').get(),
+      new Promise((_,rej)=>setTimeout(()=>rej('timeout'),3000))
+    ]);
+    if(snap&&snap.exists()){
+      const fbAccounts=snap.val();
+      if(Array.isArray(fbAccounts)&&fbAccounts.length>0){
+        accounts=fbAccounts;
+        // 再次確保預設帳號存在
+        DEFAULT_ACCOUNTS.forEach(da=>{
+          if(!accounts.find(a=>a.username===da.username))accounts.push(da);
+        });
+        localStorage.setItem('rj_accounts',JSON.stringify(accounts));
+      }
+    }
+  }catch(e){console.warn('用本機帳號');}
+
+  const sess=sessionStorage.getItem('rj_session');
+  if(sess){
+    try{
+      const saved=JSON.parse(sess);
+      const fresh=accounts.find(a=>a.username===saved.username&&a.password===saved.password);
+      if(fresh){currentUser=fresh;startApp();}
+      else{sessionStorage.removeItem('rj_session');}
+    }catch{sessionStorage.removeItem('rj_session');}
+  }
+  // 每 3 分鐘自動推送
+  setInterval(async()=>{
+    if(!currentUser)return;
+    try{await syncToFirebase();}catch(e){}
+  },180000);
+
+  // 每 30 秒自動檢查 LINE Bot 新增的耗材
+  setInterval(async()=>{
+    if(!currentUser||!db)return;
+    try{
+      await mergeLinebotSupply();
+    }catch(e){}
+  },30000);
+};
+</script>
+</body>
+</html>
